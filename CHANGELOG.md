@@ -5,6 +5,24 @@ semántico.
 
 ## [Unreleased]
 
+### Added — Hito 7 (Perfil y estadísticas)
+- Rating Glicko-2 propio (implementación completa del paper de Glickman, escala
+  interna y solucionador de volatilidad), documentado como rating interno de la
+  app. El rating se actualiza al terminar una partida contra un bot y se guarda
+  un punto en el historial.
+- Persistencia de análisis en `analysis_runs` + `move_analyses`: la Game Review
+  guarda el análisis completo por jugada (clasificación, EP, precisión, mejor
+  jugada, PV) uniendo el contexto de `game_moves` (color/SAN/FEN). Comandos
+  `save_review`/`get_review`/`list_reviews` (Rust + mock del navegador).
+- Agregador de estadísticas puro: totales/W-L-T, rachas, desglose por color,
+  tiempo y ELO del rival, actividad mensual, tendencia de precisión, aperturas,
+  perfil de clasificación, rendimiento por fase y puntos débiles con umbral
+  mínimo de muestra.
+- Panel de estadísticas con gráficas Recharts (evolución del rating, actividad
+  mensual, precisión), tarjetas por categoría y puntos débiles.
+- 14 tests Vitest nuevos (6 Glicko-2 + 8 agregador), 1 test Rust de persistencia
+  de review y 1 E2E del panel de estadísticas.
+
 ### Added — Hito 6 (Game Review y Análisis)
 - Modelo de Expected Points propio (logístico cp→probabilidad dependiente del
   rating, con WDL cuando el motor lo reporta y mates a 1/0), clasificador por

@@ -5,12 +5,16 @@
  */
 import type {
   AppSettings,
+  Color,
   GameRecord,
   GameSummary,
   ProfileStats,
   RatingHistoryPoint,
+  StoredReview,
+  StoredReviewMove,
   UserProfile,
 } from '@/types';
+import type { SaveReviewInput } from '../dataService';
 
 const KEY = 'chess-sagnelli-mockdb-v1';
 
@@ -19,6 +23,7 @@ interface DbShape {
   settings: AppSettings;
   games: GameRecord[];
   ratingHistory: RatingHistoryPoint[];
+  reviews: Record<number, StoredReview>;
   nextGameId: number;
 }
 
@@ -58,6 +63,7 @@ function defaultDb(): DbShape {
     settings: { ...DEFAULT_SETTINGS },
     games: [],
     ratingHistory: [{ at: now, rating: 1200, ratingDeviation: 350 }],
+    reviews: {},
     nextGameId: 1,
   };
 }
@@ -177,6 +183,52 @@ export const mockDb = {
     db.profile.rating = point.rating;
     db.profile.ratingDeviation = point.ratingDeviation;
     write(db);
+  },
+  saveReview(input: SaveReviewInput): StoredReview {
+    const db = read();
+    const game = db.games.find((g) => g.id === input.gameId);
+    const byPly = new Map((game?.moves ?? []).map((m) => [m.ply, m]));
+    const moves: StoredReviewMove[] = input.moves.map((m) => {
+      const ctx = byPly.get(m.ply);
+      return {
+        ply: m.ply,
+        color: (ctx?.color ?? (m.ply % 2 === 1 ? 'white' : 'black')) as Color,
+        san: ctx?.san ?? '',
+        uci: ctx?.uci ?? '',
+        fenBefore: ctx?.fenBefore ?? '',
+        classification: m.classification as StoredReviewMove['classification'],
+        epLost: m.epLost,
+        accuracy: m.accuracy,
+        bestMoveUci: m.bestMoveUci,
+        bestMoveSan: m.bestMoveSan,
+        evalBeforeCp: m.evalBeforeCp,
+        evalBeforeMate: m.evalBeforeMate,
+        pv: m.pv,
+      };
+    });
+    const review: StoredReview = {
+      gameId: input.gameId,
+      engineVersion: input.engineVersion,
+      depth: input.depth,
+      multipv: input.multipv,
+      playerRating: input.playerRating,
+      createdAt: new Date().toISOString(),
+      moves,
+    };
+    db.reviews[input.gameId] = review;
+    if (game) {
+      game.reviewed = true;
+      game.accuracyWhite = input.accuracyWhite;
+      game.accuracyBlack = input.accuracyBlack;
+    }
+    write(db);
+    return review;
+  },
+  getReview(gameId: number): StoredReview | null {
+    return read().reviews[gameId] ?? null;
+  },
+  listReviews(): StoredReview[] {
+    return Object.values(read().reviews);
   },
   reset(): void {
     write(defaultDb());

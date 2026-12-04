@@ -130,12 +130,31 @@ function ReviewView({ gameId }: { gameId: number }) {
       setResult(res);
       setStatus('done');
       setViewPly(game.moves.length);
-      // Persist the review outcome on the game record.
-      await dataService.saveGame({
-        ...game,
-        reviewed: true,
+      // Persist the full review (analysis_runs + move_analyses) so statistics
+      // and training have real per-move data, and stamp the game accuracies.
+      await dataService.saveReview({
+        gameId: game.id,
+        engineVersion: isTauri() ? 'Stockfish' : 'mock-fallback',
+        depth,
+        multipv: Math.max(2, settings.reviewMultiPv),
+        playerRating: rating,
         accuracyWhite: res.summary.white.accuracy,
         accuracyBlack: res.summary.black.accuracy,
+        moves: res.moves.map((m) => ({
+          ply: m.ply,
+          classification: m.classification,
+          epBefore: m.epBefore,
+          epAfter: m.epAfter,
+          epLost: m.epLoss,
+          accuracy: m.accuracy,
+          bestMoveUci: m.bestMoveUci,
+          bestMoveSan: m.bestMoveSan,
+          evalBeforeCp: m.evalBefore.cp ?? null,
+          evalBeforeMate: m.evalBefore.mate ?? null,
+          evalAfterCp: m.evalAfter.cp ?? null,
+          evalAfterMate: m.evalAfter.mate ?? null,
+          pv: m.pv,
+        })),
       });
     } catch (err) {
       toast.danger(tr.review.failed, err instanceof Error ? err.message : String(err));

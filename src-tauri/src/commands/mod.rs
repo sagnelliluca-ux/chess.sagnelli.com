@@ -74,3 +74,18 @@ pub fn rating_history(state: State<AppState>) -> AppResult<Vec<RatingHistoryPoin
 pub fn push_rating(state: State<AppState>, point: RatingHistoryPoint) -> AppResult<()> {
     repo::push_rating(&state.db, &point)
 }
+
+#[tauri::command]
+pub fn save_review(state: State<AppState>, review: SaveReviewInput) -> AppResult<StoredReview> {
+    repo::save_review(&state.db, &review)
+}
+
+#[tauri::command]
+pub fn get_review(state: State<AppState>, game_id: i64) -> AppResult<Option<StoredReview>> {
+    repo::get_review(&state.db, game_id)
+}
+
+#[tauri::command]
+pub fn list_reviews(state: State<AppState>) -> AppResult<Vec<StoredReview>> {
+    repo::list_reviews(&state.db)
+}

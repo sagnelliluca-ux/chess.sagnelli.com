@@ -424,6 +424,176 @@ pub fn push_rating(db: &Db, point: &RatingHistoryPoint) -> AppResult<()> {
     Ok(())
 }
 
+// ---------- Game Review persistence (analysis_runs + move_analyses) ----------
+
+/// Persist a Game Review: one `analysis_runs` row and its `move_analyses`,
+/// and stamp the game as reviewed with the per-side accuracies. Returns the
+/// stored review (joined with move context) for immediate use.
+pub fn save_review(db: &Db, input: &SaveReviewInput) -> AppResult<StoredReview> {
+    let now = now_iso();
+    let mut conn = db.conn.lock().unwrap();
+    let tx = conn.transaction()?;
+
+    tx.execute(
+        "INSERT INTO analysis_runs
+            (game_id, created_at, engine_version, depth, multipv, movetime_ms, nodes,
+             player_rating, status)
+         VALUES (?1,?2,?3,?4,?5,NULL,NULL,?6,'complete')",
+        params![
+            input.game_id,
+            now,
+            input.engine_version,
+            input.depth,
+            input.multipv,
+            input.player_rating,
+        ],
+    )?;
+    let run_id = tx.last_insert_rowid();
+
+    {
+        let mut stmt = tx.prepare(
+            "INSERT INTO move_analyses
+                (run_id, ply, classification, eval_before_cp, eval_before_mate,
+                 eval_after_cp, eval_after_mate, ep_before, ep_after, ep_lost,
+                 best_move_uci, best_move_san, pv_json, explanation, accuracy)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,NULL,?14)",
+        )?;
+        for m in &input.moves {
+            let pv_json = serde_json::to_string(&m.pv).unwrap_or_else(|_| "[]".into());
+            stmt.execute(params![
+                run_id,
+                m.ply,
+                m.classification,
+                m.eval_before_cp,
+                m.eval_before_mate,
+                m.eval_after_cp,
+                m.eval_after_mate,
+                m.ep_before,
+                m.ep_after,
+                m.ep_lost,
+                m.best_move_uci,
+                m.best_move_san,
+                pv_json,
+                m.accuracy,
+            ])?;
+        }
+    }
+
+    tx.execute(
+        "UPDATE games SET reviewed = 1, accuracy_white = ?1, accuracy_black = ?2, updated_at = ?3
+         WHERE id = ?4",
+        params![input.accuracy_white, input.accuracy_black, now, input.game_id],
+    )?;
+
+    tx.commit()?;
+    drop(conn);
+    get_review(db, input.game_id)?
+        .ok_or_else(|| AppError::NotFound(format!("review for game {}", input.game_id)))
+}
+
+fn read_review_run(db: &Db, game_id: i64, run_id: i64) -> AppResult<Option<StoredReview>> {
+    let conn = db.conn.lock().unwrap();
+    let head = conn
+        .query_row(
+            "SELECT created_at, engine_version, depth, multipv, player_rating
+             FROM analysis_runs WHERE id = ?1",
+            params![run_id],
+            |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, i64>(3)?,
+                    r.get::<_, i64>(4)?,
+                ))
+            },
+        )
+        .optional()?;
+    let Some((created_at, engine_version, depth, multipv, player_rating)) = head else {
+        return Ok(None);
+    };
+
+    let mut stmt = conn.prepare(
+        "SELECT ma.ply, gm.color, gm.san, gm.uci, gm.fen_before, ma.classification, ma.ep_lost,
+                ma.accuracy, ma.best_move_uci, ma.best_move_san, ma.eval_before_cp,
+                ma.eval_before_mate, ma.pv_json
+         FROM move_analyses ma
+         LEFT JOIN game_moves gm ON gm.game_id = ?1 AND gm.ply = ma.ply
+         WHERE ma.run_id = ?2
+         ORDER BY ma.ply ASC",
+    )?;
+    let moves = stmt
+        .query_map(params![game_id, run_id], |r| {
+            let pv_json: Option<String> = r.get(12)?;
+            let pv: Vec<String> =
+                pv_json.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+            Ok(StoredReviewMove {
+                ply: r.get(0)?,
+                color: r.get::<_, Option<String>>(1)?.unwrap_or_else(|| "white".into()),
+                san: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
+                uci: r.get::<_, Option<String>>(3)?.unwrap_or_default(),
+                fen_before: r.get::<_, Option<String>>(4)?.unwrap_or_default(),
+                classification: r.get(5)?,
+                ep_lost: r.get(6)?,
+                accuracy: r.get(7)?,
+                best_move_uci: r.get(8)?,
+                best_move_san: r.get(9)?,
+                eval_before_cp: r.get(10)?,
+                eval_before_mate: r.get(11)?,
+                pv,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    Ok(Some(StoredReview {
+        game_id,
+        engine_version,
+        depth,
+        multipv,
+        player_rating,
+        created_at,
+        moves,
+    }))
+}
+
+/// The most recent review for a game, if any.
+pub fn get_review(db: &Db, game_id: i64) -> AppResult<Option<StoredReview>> {
+    let run_id = {
+        let conn = db.conn.lock().unwrap();
+        conn.query_row(
+            "SELECT id FROM analysis_runs WHERE game_id = ?1 ORDER BY id DESC LIMIT 1",
+            params![game_id],
+            |r| r.get::<_, i64>(0),
+        )
+        .optional()?
+    };
+    match run_id {
+        Some(rid) => read_review_run(db, game_id, rid),
+        None => Ok(None),
+    }
+}
+
+/// The most recent review for every reviewed game (for statistics).
+pub fn list_reviews(db: &Db) -> AppResult<Vec<StoredReview>> {
+    let pairs: Vec<(i64, i64)> = {
+        let conn = db.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT game_id, MAX(id) FROM analysis_runs GROUP BY game_id ORDER BY game_id ASC",
+        )?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?
+            .collect::<Result<Vec<_>, _>>()?;
+        rows
+    };
+    let mut out = Vec::with_capacity(pairs.len());
+    for (game_id, run_id) in pairs {
+        if let Some(review) = read_review_run(db, game_id, run_id)? {
+            out.push(review);
+        }
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -509,5 +679,51 @@ mod tests {
         let saved = save_game(&db, &sample_game()).unwrap();
         delete_game(&db, saved.id).unwrap();
         assert!(get_game(&db, saved.id).unwrap().is_none());
+    }
+
+    #[test]
+    fn save_and_load_review_roundtrips_and_marks_game() {
+        let db = Db::open_in_memory().unwrap();
+        let saved = save_game(&db, &sample_game()).unwrap();
+        let input = SaveReviewInput {
+            game_id: saved.id,
+            engine_version: "Stockfish 16".into(),
+            depth: 18,
+            multipv: 2,
+            player_rating: 1500,
+            accuracy_white: Some(91.2),
+            accuracy_black: Some(40.0),
+            moves: vec![SaveReviewMove {
+                ply: 1,
+                classification: "best".into(),
+                ep_before: 0.55,
+                ep_after: 0.55,
+                ep_lost: 0.0,
+                accuracy: Some(99.0),
+                best_move_uci: Some("e2e4".into()),
+                best_move_san: Some("e4".into()),
+                eval_before_cp: Some(25),
+                eval_before_mate: None,
+                eval_after_cp: Some(25),
+                eval_after_mate: None,
+                pv: vec!["e2e4".into(), "e7e5".into()],
+            }],
+        };
+        let review = save_review(&db, &input).unwrap();
+        assert_eq!(review.moves.len(), 1);
+        // Move context was joined in from game_moves (color + SAN + FEN).
+        assert_eq!(review.moves[0].color, "white");
+        assert_eq!(review.moves[0].san, "e4");
+        assert_eq!(review.moves[0].pv, vec!["e2e4", "e7e5"]);
+
+        // Game is now flagged reviewed with the persisted accuracies.
+        let g = get_game(&db, saved.id).unwrap().unwrap();
+        assert!(g.reviewed);
+        assert_eq!(g.accuracy_white, Some(91.2));
+
+        // It appears in the global list, newest run per game.
+        let all = list_reviews(&db).unwrap();
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0].game_id, saved.id);
     }
 }

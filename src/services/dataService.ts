@@ -11,8 +11,35 @@ import type {
   GameSummary,
   ProfileStats,
   RatingHistoryPoint,
+  StoredReview,
   UserProfile,
 } from '@/types';
+
+/** Payload to persist a Game Review (mirrors the Rust `SaveReviewInput`). */
+export interface SaveReviewInput {
+  gameId: number;
+  engineVersion: string;
+  depth: number;
+  multipv: number;
+  playerRating: number;
+  accuracyWhite: number | null;
+  accuracyBlack: number | null;
+  moves: {
+    ply: number;
+    classification: string;
+    epBefore: number;
+    epAfter: number;
+    epLost: number;
+    accuracy: number | null;
+    bestMoveUci: string | null;
+    bestMoveSan: string | null;
+    evalBeforeCp: number | null;
+    evalBeforeMate: number | null;
+    evalAfterCp: number | null;
+    evalAfterMate: number | null;
+    pv: string[];
+  }[];
+}
 
 export const dataService = {
   async getProfile(): Promise<UserProfile> {
@@ -53,5 +80,14 @@ export const dataService = {
   async pushRating(point: RatingHistoryPoint): Promise<void> {
     if (isTauri()) await invoke('push_rating', { point });
     else mockDb.pushRating(point);
+  },
+  async saveReview(review: SaveReviewInput): Promise<StoredReview> {
+    return isTauri() ? invoke('save_review', { review }) : mockDb.saveReview(review);
+  },
+  async getReview(gameId: number): Promise<StoredReview | null> {
+    return isTauri() ? invoke('get_review', { gameId }) : mockDb.getReview(gameId);
+  },
+  async listReviews(): Promise<StoredReview[]> {
+    return isTauri() ? invoke('list_reviews') : mockDb.listReviews();
   },
 };

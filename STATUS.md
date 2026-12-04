@@ -7,7 +7,7 @@ Estado honesto por funcionalidad. Categorías:
 - **Pendiente** — no empezado.
 - **Bloqueado** — no se puede completar en este entorno (se indica la razón).
 
-_Última actualización: Hito 6._
+_Última actualización: Hito 7._
 
 ## Hito 0 — Auditoría del entorno · Implementado y probado
 - SO Ubuntu 24.04 x86_64, 4 CPU, 15 GiB RAM.
@@ -81,7 +81,14 @@ _Última actualización: Hito 6._
 - **Honestidad del motor en navegador**: el Game Review y el Análisis usan el **motor de reserva** (negamax puro en JS) cuando no hay Stockfish; es más débil y se **limita la profundidad** (review ≤4, análisis ≤8) para mantener la UI responsiva. La aplicación de escritorio usa **Stockfish real** a la profundidad configurada en Ajustes. La UI avisa de ello explícitamente.
 - **Probado E2E (Playwright)**: lista la partida sembrada y la analiza de extremo a extremo (resumen con precisión de ambos bandos y lista de jugadas); el análisis en vivo transmite líneas del motor para la posición inicial. 8/8 E2E en total.
 
-## Hito 7 — Perfil y estadísticas · Pendiente
+## Hito 7 — Perfil y estadísticas · Implementado y probado
+- **Rating Glicko-2 propio** (`domain/rating/glicko2.ts`, puro): implementación completa del sistema de Glickman (escala interna µ/φ, solucionador de volatilidad por el método de Illinois), documentado explícitamente como **rating interno de la app, no FIDE**. El RD crece en periodos sin partidas y se acota a un rango sano. **Probado**: 6 tests, incluido el **ejemplo canónico del paper** (1500/200 → 1464.06, RD 151.52, σ 0.05999) y propiedades (gana a más fuerte sube, pierde con más débil baja, tablas vs. igual apenas mueve, RD acotado).
+- **Actualización de rating al terminar** una partida contra un bot (`gameStore`): se mapea el bot a un rival de su ELO (RD bajo), se calcula el nuevo Glicko-2 y se guarda el perfil + un punto en `rating_history`. Solo cuentan partidas decididas/tablas contra bot; el 2 jugadores local y las no terminadas se omiten. Mejor esfuerzo: nunca bloquea el guardado de la partida.
+- **Persistencia de análisis** (tablas `analysis_runs` + `move_analyses`, ya en el esquema): nuevas funciones de repositorio `save_review`/`get_review`/`list_reviews` (Rust) y comandos Tauri; la **Game Review ahora guarda el análisis completo por jugada** (clasificación, EP antes/después, pérdida, precisión, mejor jugada, PV) y marca la partida con las precisiones. `get_review` **une con `game_moves`** para devolver color/SAN/FEN de cada jugada (insumo real para las estadísticas y para el entrenamiento del Hito 8). Equivalente en el mock del navegador. **Probado**: 1 test Rust de ida y vuelta (guardar → cargar, contexto unido, partida marcada, aparece en el listado global).
+- **Agregador de estadísticas** (`domain/stats/aggregate.ts`, puro): desde las partidas y los análisis guardados calcula, **siempre desde la perspectiva del jugador humano**: totales y W/L/T con % de victorias, racha actual y mejor racha; desglose por color, por preset de tiempo y por **banda de ELO del rival**; actividad mensual; tendencia de precisión; **frecuencia de aperturas**; perfil de clasificación de jugadas; rendimiento por **fase** (apertura/medio juego/final) con tasa de error y precisión media; y **puntos débiles** con **umbral mínimo de muestra** (reglas que solo se activan con datos suficientes, para no inventar debilidades). **Probado**: 8 tests (totales/colores, rachas, buckets y aperturas, precisión solo del lado humano, clasificación/fases solo de jugadas humanas, y detección de debilidades con y sin muestra suficiente).
+- **Panel de estadísticas** (`StatisticsPage`): cabecera con rating Glicko-2 (± RD) y ELO estimado; fila de récord; **evolución del rating** (Recharts), **actividad mensual** apilada, **tendencia de precisión**; tarjetas por color / tiempo / ELO del rival; aperturas más jugadas; **perfil de jugadas** coloreado por clasificación y **rendimiento por fase**; tarjetas de **puntos débiles** con severidad y tamaño de muestra. Estados honestos: aviso de "sin partidas" y de "analiza partidas para ver el perfil de jugadas" cuando no hay análisis.
+- **Probado E2E (Playwright)**: el panel renderiza el récord agregado, el rating Glicko-2 y las aperturas a partir de partidas sembradas (no el estado vacío). 9/9 E2E en total.
+- Nota de honestidad: las fases se delimitan por número de jugada (apertura ≤20 medias jugadas, medio juego ≤40, final después); es una heurística declarada, no una detección semántica de estructura. Los puntos débiles son reglas con umbral de muestra, no un modelo entrenado.
 ## Hito 8 — Entrenamiento · Pendiente
 ## Hito 9 — Productización · Pendiente
 ## Hito 10 — QA · Pendiente

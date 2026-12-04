@@ -158,3 +158,68 @@ pub struct RatingHistoryPoint {
     pub rating: f64,
     pub rating_deviation: f64,
 }
+
+/// One analyzed move of a persisted Game Review, enriched with the game-move
+/// context (color / SAN / FEN) by joining `game_moves` on ply.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoredReviewMove {
+    pub ply: i64,
+    pub color: String,
+    pub san: String,
+    pub uci: String,
+    pub fen_before: String,
+    pub classification: String,
+    pub ep_lost: f64,
+    pub accuracy: Option<f64>,
+    pub best_move_uci: Option<String>,
+    pub best_move_san: Option<String>,
+    pub eval_before_cp: Option<i64>,
+    pub eval_before_mate: Option<i64>,
+    pub pv: Vec<String>,
+}
+
+/// A persisted Game Review run (one `analysis_runs` row + its `move_analyses`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoredReview {
+    pub game_id: i64,
+    pub engine_version: String,
+    pub depth: i64,
+    pub multipv: i64,
+    pub player_rating: i64,
+    pub created_at: String,
+    pub moves: Vec<StoredReviewMove>,
+}
+
+/// Input payload to persist a review (accuracies are applied to the game row).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveReviewInput {
+    pub game_id: i64,
+    pub engine_version: String,
+    pub depth: i64,
+    pub multipv: i64,
+    pub player_rating: i64,
+    pub accuracy_white: Option<f64>,
+    pub accuracy_black: Option<f64>,
+    pub moves: Vec<SaveReviewMove>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveReviewMove {
+    pub ply: i64,
+    pub classification: String,
+    pub ep_before: f64,
+    pub ep_after: f64,
+    pub ep_lost: f64,
+    pub accuracy: Option<f64>,
+    pub best_move_uci: Option<String>,
+    pub best_move_san: Option<String>,
+    pub eval_before_cp: Option<i64>,
+    pub eval_before_mate: Option<i64>,
+    pub eval_after_cp: Option<i64>,
+    pub eval_after_mate: Option<i64>,
+    pub pv: Vec<String>,
+}

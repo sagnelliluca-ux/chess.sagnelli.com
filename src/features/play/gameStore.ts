@@ -16,6 +16,7 @@ import { useEngineStore } from '@/features/engine/engineStore';
 import { resolveStrength } from '@/domain/engine/strength';
 import { selectWithStyle } from '@/domain/engine/styleSelect';
 import { dataService } from '@/services/dataService';
+import { botAsOpponent, updateGlicko2 } from '@/domain/rating/glicko2';
 import type {
   BotConfig,
   BotStyle,
@@ -418,9 +419,51 @@ async function persistGame(get: () => GameState) {
       accuracyBlack: null,
     });
     useGameStore.setState({ savedGameId: saved.id });
+    await updateRatingAfterGame(state, saved.id);
   } catch {
     // Persistence failure should not crash the UI; surfaced elsewhere.
   }
+}
+
+/**
+ * Update the player's internal Glicko-2 rating after a finished game against a
+ * bot of a known ELO, and append a rating-history point. Only decisive/draw
+ * human games count; local two-player and unfinished games are skipped.
+ */
+async function updateRatingAfterGame(state: GameState, gameId: number) {
+  if (state.mode !== 'bot' || !state.bot || !state.humanColor) return;
+  if (state.result === '*') return;
+  const score =
+    state.result === '1/2-1/2'
+      ? 0.5
+      : (state.result === '1-0' && state.humanColor === 'white') ||
+          (state.result === '0-1' && state.humanColor === 'black')
+        ? 1
+        : 0;
+  try {
+    const profile = await dataService.getProfile();
+    const next = updateGlicko2(
+      {
+        rating: profile.rating,
+        rd: profile.ratingDeviation,
+        volatility: profile.ratingVolatility,
+      },
+      [{ ...botAsOpponent(state.bot.targetElo), score }],
+    );
+    await dataService.updateProfile({
+      rating: next.rating,
+      ratingDeviation: next.rd,
+      ratingVolatility: next.volatility,
+    });
+    await dataService.pushRating({
+      at: new Date().toISOString(),
+      rating: Math.round(next.rating),
+      ratingDeviation: Math.round(next.rd),
+    });
+  } catch {
+    // Rating update is best-effort; never block game persistence.
+  }
+  void gameId;
 }
 
 function buildMoveRecords(history: VerboseMove[]): MoveRecord[] {

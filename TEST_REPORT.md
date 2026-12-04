@@ -216,6 +216,40 @@ Nota de honestidad: ambos recorridos E2E usan el **motor de reserva** del navega
 Verifican el cableado de la interfaz y del canal de análisis, no la fuerza del motor;
 en escritorio la misma interfaz usa Stockfish real a la profundidad de Ajustes.
 
+## Hito 7 — Perfil y estadísticas
+
+| Comando | Resultado |
+|---------|-----------|
+| `npm run typecheck` | ✅ 0 errores |
+| `npm run lint` | ✅ 0/0 |
+| `npm run test` | ✅ 105/105 |
+| `cargo test --lib` | ✅ 22/22 |
+| `cargo check --all-targets` | ✅ 0 warnings |
+| `PW_CHROMIUM_PATH=… npm run e2e` | ✅ 9/9 |
+
+Vitest nuevos:
+- `glicko2.test.ts` — 6 (ejemplo canónico del paper 1500/200 → 1464.06 / RD 151.52 /
+  σ 0.05999; RD sube sin partidas; sube al ganar a más fuerte; baja al perder con más
+  débil; tablas vs. igual apenas mueven; RD acotado tras 50 partidas)
+- `aggregate.test.ts` — 8 (totales y colores desde la perspectiva humana; rachas en
+  orden cronológico; buckets por tiempo/ELO y aperturas; precisión media solo del lado
+  humano; clasificación y fases solo de jugadas humanas; debilidades silenciosas bajo
+  umbral; imbalance de color y fragilidad en el final cuando hay muestra)
+
+Cargo nuevos:
+- `save_and_load_review_roundtrips_and_marks_game` — guarda un review en
+  `analysis_runs` + `move_analyses`, lo recarga uniendo `game_moves` (color/SAN/FEN/PV),
+  comprueba que la partida queda marcada como analizada con las precisiones y que
+  aparece en `list_reviews`.
+
+E2E nuevos (`statistics.spec.ts`, 1):
+- el panel renderiza el récord agregado (3 partidas, 2 victorias), el rating Glicko-2
+  y la apertura sembrada, en vez del estado vacío
+
+Nota de honestidad: las fases se delimitan por número de jugada (heurística declarada,
+no detección semántica de estructura); los puntos débiles son reglas con umbral mínimo
+de muestra, no un modelo entrenado. El rating es Glicko-2 interno de la app, no FIDE.
+
 ## Hitos siguientes
 Pendientes. Cada uno añadirá su sección con comandos y resultados antes de
 marcarse como completado en `STATUS.md`.
