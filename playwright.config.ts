@@ -19,7 +19,14 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        // Allow pointing at a pre-installed Chromium (e.g. sandboxed CI images
+        // where `playwright install` isn't run). Unset in normal CI.
+        launchOptions: process.env.PW_CHROMIUM_PATH
+          ? { executablePath: process.env.PW_CHROMIUM_PATH, args: ['--no-sandbox'] }
+          : undefined,
+      },
     },
   ],
   webServer: {
