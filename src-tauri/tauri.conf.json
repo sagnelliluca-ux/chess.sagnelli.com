@@ -44,6 +44,7 @@
     "shortDescription": "Ajedrez de escritorio con Stockfish, bots por ELO y Game Review.",
     "category": "Game",
     "copyright": "© Chess Sagnelli",
+    "publisher": "Chess Sagnelli",
     "windows": {
       "nsis": {
         "installMode": "currentUser",

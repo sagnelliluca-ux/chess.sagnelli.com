@@ -286,6 +286,33 @@ Nota de honestidad: los ejercicios provienen de errores reales con la PV del mot
 tema y dificultad son heurísticas declaradas (chess.js/SEE) y la recomendación
 adaptativa es un orden por reglas, no un modelo entrenado.
 
+## Hito 9 — Productización
+
+| Comando | Resultado |
+|---------|-----------|
+| `npm run typecheck` | ✅ 0 errores |
+| `npm run lint` | ✅ 0/0 |
+| `npm run test` | ✅ 124/124 |
+| `node --check scripts/fetch-stockfish.mjs` | ✅ sintaxis OK |
+| `node -e "JSON.parse(tauri.conf.json)"` | ✅ JSON válido |
+| `PW_CHROMIUM_PATH=… npm run e2e` | ✅ 12/12 |
+
+Vitest nuevos (`backup.test.ts`, 5):
+- round-trip serialize→parse de una instantánea; rechazo de JSON inválido; rechazo de
+  un documento que no es copia de Chess Sagnelli; rechazo de versión más reciente;
+  rechazo de copia con una sección faltante.
+
+E2E nuevos:
+- `offline.spec.ts` — tras cargar la app se corta la red (`context.setOffline(true)`)
+  y aun así se inicia una partida, se juega e4, responde el motor de reserva y se
+  navega a Estadísticas; sin dependencia de red en tiempo de ejecución.
+- `backup.spec.ts` — el botón "Exportar copia" de Ajustes descarga un `.json`.
+
+No ejecutable en este contenedor (Linux; se hace en CI `windows-latest` / usuario):
+- construcción del instalador NSIS/MSI y prueba de instalación limpia en Windows;
+- descarga real de Stockfish (`scripts/fetch-stockfish.mjs`): el proxy de red bloquea
+  las releases de GitHub, por lo que solo se verificó la sintaxis del script aquí.
+
 ## Hitos siguientes
 Pendientes. Cada uno añadirá su sección con comandos y resultados antes de
 marcarse como completado en `STATUS.md`.

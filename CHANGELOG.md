@@ -5,6 +5,19 @@ semántico.
 
 ## [Unreleased]
 
+### Added — Hito 9 (Productización)
+- Copia de seguridad: módulo puro de (de)serialización JSON y exportar/importar
+  todos los datos desde Ajustes (perfil, ajustes, partidas, historial de rating
+  y ejercicios; los análisis se recalculan con Game Review). Las partidas
+  importadas reciben ids nuevos remapeados sobre los ejercicios.
+- Tarjeta de Almacenamiento en Ajustes con exportar/importar y versión de la app.
+- `scripts/fetch-stockfish.mjs`: descarga el Stockfish fijado, verifica/registra
+  su SHA-256 contra `stockfish.lock.json` y coloca el binario para el empaquetado.
+- Configuración de instalador en `tauri.conf.json` (NSIS/MSI/deb/appimage, icono,
+  editor, selector de idioma NSIS) y empaquetado de recursos de Stockfish.
+- 5 tests Vitest de copia de seguridad; E2E de offline (app usable con la red
+  cortada) y de exportación de copia desde Ajustes.
+
 ### Added — Hito 8 (Entrenamiento)
 - Generador de ejercicios a partir de errores reales del jugador en partidas
   analizadas (solución = PV del motor); tema derivado con chess.js/SEE

@@ -1,8 +1,25 @@
+import { useState } from 'react';
 import { PageHeader, PageBody } from '@/components/PageHeader';
-import { Card, CardHeader, CardBody, Switch, Select, Field, Input, Segmented } from '@/components/ui';
+import {
+  Button,
+  Card,
+  CardHeader,
+  CardBody,
+  Switch,
+  Select,
+  Field,
+  Input,
+  Segmented,
+  toast,
+} from '@/components/ui';
 import { useProfileStore } from '@/stores/profileStore';
 import { useUIStore } from '@/stores/uiStore';
+import { dataService } from '@/services/dataService';
+import { parseBackup, serializeBackup } from '@/domain/storage/backup';
+import { downloadText, pickTextFile, safeFilename } from '@/lib/fileIo';
 import type { AppSettings } from '@/types';
+
+const APP_VERSION = '0.1.0';
 
 export function SettingsPage() {
   const settings = useProfileStore((s) => s.settings);
@@ -173,9 +190,77 @@ export function SettingsPage() {
               </Field>
             </CardBody>
           </Card>
+
+          <StorageCard />
+
+          <p className="pb-4 text-center text-xs text-fg-subtle">
+            Chess Sagnelli · versión {APP_VERSION}
+          </p>
         </div>
       </PageBody>
     </>
+  );
+}
+
+function StorageCard() {
+  const [busy, setBusy] = useState<'export' | 'import' | null>(null);
+
+  const doExport = async () => {
+    setBusy('export');
+    try {
+      const snapshot = await dataService.exportAll();
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadText(
+        `${safeFilename(`chess-sagnelli-backup-${stamp}`)}.json`,
+        serializeBackup(snapshot),
+        'application/json',
+      );
+      toast.success('Copia exportada', 'Se descargó un archivo JSON con todos tus datos.');
+    } catch (err) {
+      toast.danger('No se pudo exportar', err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const doImport = async () => {
+    const picked = await pickTextFile('.json');
+    if (!picked) return;
+    setBusy('import');
+    try {
+      const snapshot = parseBackup(picked.text);
+      const res = await dataService.importAll(snapshot);
+      toast.success(
+        'Copia restaurada',
+        `${res.games} partida(s) y ${res.exercises} ejercicio(s). La app se recargará.`,
+      );
+      setTimeout(() => window.location.reload(), 900);
+    } catch (err) {
+      toast.danger('No se pudo importar', err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader title="Almacenamiento" subtitle="Copia de seguridad de tus datos locales" />
+      <CardBody className="space-y-3">
+        <p className="text-sm text-fg-subtle">
+          Exporta todos tus datos (perfil, ajustes, partidas, historial de rating y ejercicios) a un
+          archivo JSON, o restáuralos en otro equipo. Los análisis de partidas se recalculan
+          volviendo a usar Game Review.
+        </p>
+        <div className="flex gap-2">
+          <Button onClick={doExport} disabled={busy !== null} data-testid="export-backup">
+            {busy === 'export' ? 'Exportando…' : 'Exportar copia'}
+          </Button>
+          <Button variant="secondary" onClick={doImport} disabled={busy !== null}>
+            {busy === 'import' ? 'Importando…' : 'Importar copia'}
+          </Button>
+        </div>
+      </CardBody>
+    </Card>
   );
 }
 
