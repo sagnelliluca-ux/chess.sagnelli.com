@@ -8,6 +8,7 @@ import type { MatchConfig } from './gameStore';
 import { cn } from '@/lib/cn';
 import { t } from '@/i18n';
 import { IconPlay } from '@/components/icons';
+import { validateFenString, STARTING_FEN } from '@/domain/chess/fen';
 
 const LAST_KEY = 'chess-sagnelli-last-match';
 
@@ -30,6 +31,12 @@ export function PlaySetup({ onStart }: { onStart: (config: MatchConfig) => void 
   const [customOpen, setCustomOpen] = useState(false);
   const [customMin, setCustomMin] = useState(10);
   const [customInc, setCustomInc] = useState(0);
+  const [fenOpen, setFenOpen] = useState(false);
+  const [fen, setFen] = useState('');
+
+  const fenTrimmed = fen.trim();
+  const fenState = fenOpen && fenTrimmed ? validateFenString(fenTrimmed) : null;
+  const fenInvalid = fenState !== null && !fenState.ok;
 
   const resolveTime = (): TimeControl => {
     if (customOpen) return customTimeControl(customMin, customInc);
@@ -38,11 +45,13 @@ export function PlaySetup({ onStart }: { onStart: (config: MatchConfig) => void 
   };
 
   const start = (mode: MatchConfig['mode']) => {
+    const startFen = fenOpen && fenState?.ok ? fenTrimmed : undefined;
     const config: MatchConfig = {
       mode,
       humanColor: color,
       bot: { targetElo: elo, style, name: botName(elo) },
       time: resolveTime(),
+      ...(startFen && startFen !== STARTING_FEN ? { startFen } : {}),
     };
     try {
       localStorage.setItem(LAST_KEY, JSON.stringify(config));
@@ -154,11 +163,65 @@ export function PlaySetup({ onStart }: { onStart: (config: MatchConfig) => void 
             </div>
           </Field>
 
+          <div>
+            <button
+              type="button"
+              onClick={() => setFenOpen((v) => !v)}
+              className={cn(
+                'h-8 rounded-md border px-3 text-xs font-medium transition-colors',
+                fenOpen
+                  ? 'border-brand bg-brand-muted text-brand'
+                  : 'border-border text-fg-muted hover:bg-surface-2',
+              )}
+            >
+              {tr.fen.startFrom}
+            </button>
+            {fenOpen && (
+              <div className="pt-2">
+                <Input
+                  placeholder={tr.fen.paste}
+                  value={fen}
+                  onChange={(e) => setFen(e.target.value)}
+                  aria-label={tr.fen.startFrom}
+                  aria-invalid={fenInvalid}
+                />
+                <div className="mt-1 flex items-center justify-between">
+                  <span
+                    className={cn(
+                      'text-xs',
+                      fenInvalid ? 'text-danger' : fenState?.ok ? 'text-success' : 'text-fg-subtle',
+                    )}
+                  >
+                    {fenTrimmed
+                      ? fenInvalid
+                        ? `${tr.fen.invalid}: ${fenState?.error ?? ''}`
+                        : tr.fen.valid
+                      : tr.fen.paste}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setFen(STARTING_FEN)}
+                    className="text-xs text-fg-subtle underline-offset-2 hover:underline"
+                  >
+                    {tr.fen.useStart}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="flex gap-2 pt-1">
-            <Button variant="primary" size="lg" fullWidth leftIcon={<IconPlay size={18} />} onClick={() => start('bot')}>
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              leftIcon={<IconPlay size={18} />}
+              onClick={() => start('bot')}
+              disabled={fenInvalid}
+            >
               {tr.play.title}
             </Button>
-            <Button variant="outline" size="lg" onClick={() => start('local')}>
+            <Button variant="outline" size="lg" onClick={() => start('local')} disabled={fenInvalid}>
               2 jugadores
             </Button>
           </div>

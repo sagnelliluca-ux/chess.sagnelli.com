@@ -164,6 +164,27 @@ Fila escrita en `elo_calibrations`: `(900, 'Stockfish 16', 2, 0.5, 1600, 802, 23
 partidas el IC es amplísimo a propósito: una calibración concluyente requiere
 cientos de partidas (ejecución larga, offline/CI).
 
+## Hito 5 — Partidas / Biblioteca / PGN / FEN
+
+| Comando | Resultado |
+|---------|-----------|
+| `npm run typecheck` | ✅ 0 errores |
+| `npm run lint` | ✅ 0/0 |
+| `npm run test` | ✅ 65/65 |
+| `PW_CHROMIUM_PATH=… npm run e2e` | ✅ 6/6 |
+
+Vitest nuevos:
+- `pgn.test.ts` — 8 (línea principal; split multi-partida; comentarios + NAGs en el
+  nodo correcto; variante recursiva adjunta al nodo correcto y línea principal intacta;
+  `SetUp`/`FEN` con números de jugada correctos; `PgnError` en jugada ilegal;
+  round-trip export→parse de comentarios y variantes; Seven Tag Roster emitido)
+- `fen.test.ts` — 5 (posición inicial válida; vacío/basura/incompleto inválidos;
+  FEN de medio juego válido; normalización de espacios; lado que mueve + número de jugada)
+
+E2E nuevos (`library.spec.ts`, 2):
+- la Biblioteca muestra el estado vacío antes de guardar partidas
+- importar un PGN (vía `filechooser`) lo muestra en la lista y "Ver PGN" abre los movimientos
+
 ## Hitos siguientes
 Pendientes. Cada uno añadirá su sección con comandos y resultados antes de
 marcarse como completado en `STATUS.md`.

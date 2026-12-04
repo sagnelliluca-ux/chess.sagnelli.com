@@ -35,12 +35,16 @@ export interface MatchConfig {
   humanColor: Color | 'random';
   bot: { targetElo: number; style: BotStyle; name: string };
   time: TimeControl;
+  /** Optional custom starting position (validated FEN). Defaults to the start. */
+  startFen?: string;
 }
 
 interface GameState {
   phase: GamePhase;
   mode: GameMode;
   fen: string;
+  /** Starting position of the current game (standard start unless custom). */
+  startFen: string;
   history: VerboseMove[];
   /** Ply currently being viewed (for history navigation); equals history length when live. */
   viewPly: number;
@@ -89,6 +93,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   phase: 'setup',
   mode: 'bot',
   fen: STARTING_FEN,
+  startFen: STARTING_FEN,
   history: [],
   viewPly: 0,
   orientation: 'white',
@@ -107,7 +112,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   startedAt: null,
 
   configureAndStart: async (config) => {
-    game = new ChessGame();
+    const startFen = config.startFen ?? STARTING_FEN;
+    game = new ChessGame(startFen);
     seed = Math.floor(Math.random() * 1e9);
     const humanColor = config.mode === 'local' ? null : pickColor(config.humanColor);
     const bot: BotConfig | null =
@@ -119,11 +125,16 @@ export const useGameStore = create<GameState>((set, get) => ({
             name: config.bot.name,
           }
         : null;
-    const clock = startClock(createClock(config.time.baseSeconds, config.time.incrementSeconds), 'w');
+    // The clock runs for whichever side is to move in the starting position.
+    const clock = startClock(
+      createClock(config.time.baseSeconds, config.time.incrementSeconds),
+      game.turn(),
+    );
     set({
       phase: 'playing',
       mode: config.mode,
       fen: game.fen(),
+      startFen,
       history: [],
       viewPly: 0,
       orientation: humanColor === 'black' ? 'black' : 'white',
@@ -142,8 +153,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       startedAt: new Date().toISOString(),
     });
     moveStartTs = Date.now();
-    // If the bot plays white, let it move first.
-    if (config.mode === 'bot' && humanColor === 'black') {
+    // If it is the bot's turn in the starting position, let it move first.
+    if (config.mode === 'bot' && humanColor && game.turn() !== colorToPiece(humanColor)) {
       void triggerBotMove(get, set);
     }
   },
@@ -188,6 +199,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       phase: 'setup',
       fen: game.fen(),
+      startFen: STARTING_FEN,
       history: [],
       viewPly: 0,
       lastMove: null,
@@ -395,7 +407,7 @@ async function persistGame(get: () => GameState) {
       termination: state.termination,
       timeControl: state.time,
       bot: state.bot,
-      startFen: STARTING_FEN,
+      startFen: state.startFen,
       pgn: game.pgn(),
       moves,
       ecoCode: state.ecoCode,

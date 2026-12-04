@@ -7,7 +7,7 @@ Estado honesto por funcionalidad. Categorías:
 - **Pendiente** — no empezado.
 - **Bloqueado** — no se puede completar en este entorno (se indica la razón).
 
-_Última actualización: Hito 4._
+_Última actualización: Hito 5._
 
 ## Hito 0 — Auditoría del entorno · Implementado y probado
 - SO Ubuntu 24.04 x86_64, 4 CPU, 15 GiB RAM.
@@ -60,7 +60,15 @@ _Última actualización: Hito 4._
   - **Probado**: 11 tests Vitest (multiplicadores por estilo, cota de seguridad de EP nunca superada, agresivo captura más que equilibrado, determinismo por semilla, jugada ilegal no rompe, sin candidatos→null; + modelo EP cp→puntos).
 - **Binario de calibración** (`cargo run --bin calibrate`): arnés real que juega partidas automáticas entre el controlador propio (objetivo) y anclas de `UCI_Elo` nativo, alternando color y con aperturas variadas, estima el ELO efectivo con un IC del 95% (aprox. logística) y **escribe en la tabla `elo_calibrations`**. Reglas y fin de partida mediante `shakmaty` (solo en este binario offline; la app sigue usando chess.js). **Probado**: compila y ejecutado de extremo a extremo (objetivo 900 vs ancla 1600, 2 partidas) escribiendo una fila con nota honesta de "muestra pequeña". Nota: una calibración con significancia estadística requiere cientos de partidas (ejecución larga, paso offline/CI); el arnés está completo, los números de muestra pequeña se etiquetan como orientativos.
 
-## Hito 5 — Partidas / PGN / FEN · Pendiente
+## Hito 5 — Partidas / Biblioteca / PGN / FEN · Implementado y probado
+- **Controles de tiempo**: presets Bullet/Blitz/Rapid/Classical + personalizado (minutos + incremento), con incremento Fischer; relojes y detección de bandera: implementados y probados desde el Hito 2.
+- **Autoguardado** de la partida en SQLite al terminar: desde el Hito 2.
+- **Biblioteca** (`LibraryPage`): lista de partidas guardadas con **búsqueda** (jugador/apertura), **filtros** (resultado, solo favoritas, solo analizadas), **favoritos** (estrella con alternar), **borrar** (con confirmación), **ver PGN** (modal con copiar al portapapeles) y **exportar PGN** (descarga de archivo). Estados vacíos distintos para "sin partidas" y "sin coincidencias".
+- **PGN** (`domain/chess/pgn.ts`, puro): importación de **archivos con múltiples partidas**, con **comentarios** (`{}`/`;`), **NAGs** (`$n` y sufijos `!`/`?`/`!?`…) y **variantes recursivas** (RAV) en un árbol de jugadas; cada jugada se **valida con chess.js** (única fuente de verdad). Exportación con los Seven Tag Roster + movimientos, comentarios y variantes (round-trip). **Probado**: 8 tests (línea principal, multi-partida, comentarios+NAGs, variante en el nodo correcto, posición inicial `SetUp/FEN` con números de jugada correctos, jugada ilegal lanza `PgnError`, round-trip export→parse).
+- **FEN** (`domain/chess/fen.ts`): validación (buena/mala/vacía), normalización de espacios, lado que mueve y número de jugada. **Probado**: 5 tests. Integrado en **"Empezar desde una posición (FEN)"** en la configuración de Juego (validación en vivo; el reloj arranca para el bando que mueve y, en modo bot, el motor mueve primero si le toca). "Copiar/pegar FEN": pegar+validar al iniciar; copiar PGN desde la Biblioteca.
+- **Importación/exportación de archivos** portable (`lib/fileIo.ts`): descarga vía Blob y selección con `input[type=file]`, funciona en el navegador y dentro del webview de Tauri. (Diálogos nativos de guardar/abrir: refinamiento del Hito 9.)
+- **Adaptadores** `GameRecord` ↔ PGN (`features/library/pgnAdapters.ts`): exportar un registro a PGN con cabeceras (fecha, ELO del bot, apertura/ECO, control de tiempo, terminación) e importar PGN a registros guardables.
+- **Probado E2E (Playwright)**: Biblioteca muestra estado vacío; importar un PGN lo muestra en la lista y abre su PGN. 6/6 E2E en total (con las de Juego).
 ## Hito 6 — Game Review · Pendiente
 ## Hito 7 — Perfil y estadísticas · Pendiente
 ## Hito 8 — Entrenamiento · Pendiente

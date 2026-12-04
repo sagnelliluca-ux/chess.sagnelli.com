@@ -5,6 +5,20 @@ semántico.
 
 ## [Unreleased]
 
+### Added — Hito 5 (Partidas, Biblioteca, PGN y FEN)
+- Biblioteca de partidas: búsqueda por jugador/apertura, filtros (resultado,
+  favoritas, analizadas), marcar favoritas, borrar con confirmación, ver PGN
+  (con copiar) y exportar PGN.
+- Módulo PGN puro: importación de archivos con múltiples partidas, comentarios,
+  NAGs y variantes recursivas en un árbol de jugadas validado con chess.js;
+  exportación con Seven Tag Roster, comentarios y variantes (round-trip).
+- Módulo FEN: validación, normalización, lado que mueve y número de jugada;
+  "Empezar desde una posición (FEN)" en la configuración de Juego con validación
+  en vivo (reloj y primer movimiento del bot según el bando que mueve).
+- IO de archivos portable (descarga Blob + selección de archivo) para import/export.
+- Adaptadores GameRecord ↔ PGN con cabeceras completas.
+- 13 tests Vitest nuevos (PGN + FEN) y 2 E2E de la Biblioteca.
+
 ### Added — Hito 4 (ELO, estilos y calibración)
 - Los estilos de juego (agresivo/defensivo/posicional) ahora reordenan entre los
   candidatos reales del motor dentro de un presupuesto de pérdida de Expected

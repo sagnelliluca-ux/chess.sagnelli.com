@@ -24,7 +24,7 @@ La regla es: una versión P0 completa y estable antes de ampliar a P1/P2.
 | 2 | Tablero y reglas (chess.js), relojes, historial, fin de partida, 2 jugadores | ✅ Completado |
 | 3 | Stockfish: UCI, Engine Manager, partida a máxima fuerza (corte vertical) | ✅ Completado |
 | 4 | Selector de ELO, controlador de fuerza, estilos, calibración | ✅ Completado |
-| 5 | Partidas: presets de tiempo, autosave, biblioteca, PGN, FEN | ⬜ Pendiente |
+| 5 | Partidas: presets de tiempo, autosave, biblioteca, PGN, FEN | ✅ Completado |
 | 6 | Game Review: EP, clasificación, precisión, gráfica, variantes | ⬜ Pendiente |
 | 7 | Perfil y estadísticas: Glicko-2, dashboard, debilidades | ⬜ Pendiente |
 | 8 | Entrenamiento: generación desde errores, resolución, adaptación | ⬜ Pendiente |
