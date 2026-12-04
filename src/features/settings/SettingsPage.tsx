@@ -19,7 +19,7 @@ import { parseBackup, serializeBackup } from '@/domain/storage/backup';
 import { downloadText, pickTextFile, safeFilename } from '@/lib/fileIo';
 import type { AppSettings } from '@/types';
 
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '1.0.0';
 
 export function SettingsPage() {
   const settings = useProfileStore((s) => s.settings);
@@ -194,7 +194,7 @@ export function SettingsPage() {
           <StorageCard />
 
           <p className="pb-4 text-center text-xs text-fg-subtle">
-            Chess Sagnelli · versión {APP_VERSION}
+            Chess Desktop · versión {APP_VERSION}
           </p>
         </div>
       </PageBody>

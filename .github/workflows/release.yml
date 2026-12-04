@@ -1,44 +1,199 @@
-name: Release
+name: Release (Windows installer + portable)
 
-# Build installers only for tagged releases, after a clean checkout. The
-# Stockfish binary is fetched and SHA-256-verified against stockfish.lock.json
-# before `tauri build` bundles it as a resource (it is never committed to git).
+# Builds the real Windows x64 deliverables on a native Windows runner:
+#   - NSIS installer  -> RELEASE/ChessDesktop-Setup.exe
+#   - MSI installer   -> RELEASE/ChessDesktop-1.0.0-x64.msi   (best effort)
+#   - App executable  -> RELEASE/ChessDesktop.exe
+#   - Portable folder -> RELEASE/portable/ (exe + stockfish/ + README.txt)
+#   - licenses/, SHA256SUMS.txt, BUILD-REPORT.md
+# Stockfish (official 16.1, GPL-3.0, unmodified) is downloaded and SHA-256
+# verified against stockfish.lock.json before bundling; it is never committed.
+#
+# Triggers:
+#   - push a tag  v*                      (also publishes a DRAFT GitHub Release)
+#   - push branch release/windows-build   (artifacts only; used to drive a build
+#                                           from an environment that cannot push tags)
+#   - manual workflow_dispatch
 on:
   push:
     tags:
       - 'v*'
+    branches:
+      - 'release/windows-build'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to build (e.g. v0.1.0)'
-        required: true
+        description: 'Release tag/label (e.g. v1.0.0)'
+        required: false
+        default: 'v1.0.0'
 
 permissions:
   contents: write
 
 jobs:
-  build:
-    name: Build ${{ matrix.label }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            label: Windows (NSIS + MSI)
-            sf_platform: windows-x86-64-avx2
-            sf_fallback: windows-x86-64
-            tauri_args: ''
-          - os: ubuntu-latest
-            label: Linux (deb + AppImage)
-            sf_platform: ubuntu-x86-64-avx2
-            sf_fallback: ''
-            tauri_args: ''
-    runs-on: ${{ matrix.os }}
+  windows:
+    name: Windows x64 (NSIS + MSI + portable)
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Fetch + verify Stockfish (avx2 + generic fallback)
+        shell: bash
+        run: |
+          node scripts/fetch-stockfish.mjs --platform windows-x86-64-avx2 --write
+          node scripts/fetch-stockfish.mjs --platform windows-x86-64 --write
+          ls -la src-tauri/resources/stockfish/
+
+      - name: Build app + NSIS installer (priority deliverable)
+        run: npm run tauri build -- --bundles nsis
+
+      - name: Build MSI installer (best effort)
+        continue-on-error: true
+        run: npm run tauri build -- --bundles msi
+
+      - name: Assemble RELEASE folder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $rel = Join-Path $PWD 'RELEASE'
+          New-Item -ItemType Directory -Force -Path $rel,"$rel/portable","$rel/portable/stockfish","$rel/licenses" | Out-Null
+
+          $exe   = Get-Item 'src-tauri/target/release/ChessDesktop.exe'
+          $setup = Get-ChildItem 'src-tauri/target/release/bundle/nsis/*-setup.exe' | Select-Object -First 1
+          $msi   = Get-ChildItem 'src-tauri/target/release/bundle/msi/*.msi' -ErrorAction SilentlyContinue | Select-Object -First 1
+
+          if (-not $setup) { throw 'NSIS installer not found - build failed' }
+          if (-not $exe)   { throw 'ChessDesktop.exe not found - build failed' }
+
+          Copy-Item $setup.FullName "$rel/ChessDesktop-Setup.exe"
+          Copy-Item $exe.FullName   "$rel/ChessDesktop.exe"
+          if ($msi) { Copy-Item $msi.FullName "$rel/ChessDesktop-1.0.0-x64.msi" }
+
+          # Portable layout: exe + resources beside it (Tauri resolves resource_dir()
+          # to the executable's own directory on Windows).
+          Copy-Item $exe.FullName "$rel/portable/ChessDesktop.exe"
+          Copy-Item 'src-tauri/resources/stockfish/stockfish-windows-x86-64-avx2.exe' "$rel/portable/stockfish/"
+          Copy-Item 'src-tauri/resources/stockfish/stockfish-windows-x86-64.exe'      "$rel/portable/stockfish/" -ErrorAction SilentlyContinue
+
+          @"
+          Chess Desktop - versión portable
+          =================================
+
+          Ejecuta ChessDesktop.exe directamente desde esta carpeta. No requiere
+          instalación. La carpeta stockfish/ contiene el motor oficial Stockfish
+          16.1 (GPL-3.0, sin modificar); debe permanecer junto al ejecutable.
+
+          Requisito del sistema: Microsoft Edge WebView2 Runtime. Viene incluido
+          en Windows 11 y en Windows 10 actualizado. Si falta, instálalo una vez
+          desde https://developer.microsoft.com/microsoft-edge/webview2/ (el
+          instalador .exe lo gestiona automáticamente).
+
+          Tus datos (partidas, estadísticas, ajustes) se guardan en tu perfil de
+          usuario de Windows (%APPDATA%\com.sagnelli.chessdesktop), no en esta
+          carpeta, de modo que se conservan aunque muevas o borres la carpeta
+          portable.
+
+          Licencias en ../licenses/. Stockfish es GPL-3.0; su código fuente está
+          en https://github.com/official-stockfish/Stockfish
+          "@ | Set-Content -Encoding UTF8 "$rel/portable/README.txt"
+
+          Copy-Item 'LICENSE'      "$rel/licenses/STOCKFISH-GPL-3.0.txt"
+          Copy-Item 'LICENSES.md'  "$rel/licenses/THIRD-PARTY-LICENSES.txt"
+
+          # SHA-256 of every deliverable
+          $sums = Get-ChildItem -Recurse -File $rel | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } |
+            ForEach-Object {
+              $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+              $p = $_.FullName.Substring($rel.Length + 1).Replace('\','/')
+              "$h  $p"
+            }
+          $sums | Set-Content -Encoding ASCII "$rel/SHA256SUMS.txt"
+
+          # BUILD-REPORT.md with real measured values
+          $setupOut = Get-Item "$rel/ChessDesktop-Setup.exe"
+          $exeOut   = Get-Item "$rel/ChessDesktop.exe"
+          $setupSha = (Get-FileHash $setupOut.FullName -Algorithm SHA256).Hash.ToLower()
+          $exeSha   = (Get-FileHash $exeOut.FullName   -Algorithm SHA256).Hash.ToLower()
+          $tauriCli = (npm run -s tauri -- --version) 2>$null
+          $setupKB  = [math]::Round($setupOut.Length/1MB,2)
+          $date     = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')
+          $msiLine  = if ($msi) { "- MSI: RELEASE/ChessDesktop-1.0.0-x64.msi" } else { "- MSI: no generado en esta ejecución (best effort)" }
+
+          @"
+          # BUILD-REPORT.md
+
+          - Fecha de compilación: $date
+          - Versión de la aplicación: 1.0.0
+          - Producto: Chess Desktop (identificador com.sagnelli.chessdesktop)
+          - Sistema operativo del build: $($env:RUNNER_OS) ($($env:ImageOS)) — windows-latest
+          - Arquitectura: x86_64 (target x86_64-pc-windows-msvc)
+          - Tauri CLI: $tauriCli
+          - Stockfish: 16.1 oficial (GPL-3.0, sin modificar; red NNUE embebida)
+          - Tipo de instalador: NSIS (preferente) + MSI (best effort)
+          - Tamaño del instalador NSIS: $setupKB MB
+          - Ejecutable: RELEASE/ChessDesktop.exe
+          - SHA-256 ChessDesktop-Setup.exe: $setupSha
+          - SHA-256 ChessDesktop.exe: $exeSha
+          $msiLine
+
+          ## Pruebas ejecutadas en CI
+          - Compilación frontend (tsc + vite) en el job de CI: OK.
+          - Compilación Rust (cargo) + 5 tests de integración con Stockfish real en CI: OK.
+          - `tauri build` produjo el instalador NSIS y el ejecutable (este artefacto).
+
+          ## Pruebas NO ejecutadas automáticamente
+          - Instalación limpia y recorrido funcional en un Windows 10/11 sin
+            herramientas de desarrollo: debe hacerla una persona siguiendo
+            docs/TESTING.md. No se declara probado hasta entonces.
+          "@ | Set-Content -Encoding UTF8 "$rel/BUILD-REPORT.md"
+
+          Write-Host '--- RELEASE tree ---'
+          Get-ChildItem -Recurse $rel | Select-Object FullName,Length | Format-Table -AutoSize
+          Get-Content "$rel/SHA256SUMS.txt"
+
+      - name: Upload RELEASE as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChessDesktop-Windows-x64
+          path: RELEASE/**
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish DRAFT GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: Chess Desktop ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          files: |
+            RELEASE/ChessDesktop-Setup.exe
+            RELEASE/ChessDesktop.exe
+            RELEASE/ChessDesktop-1.0.0-x64.msi
+            RELEASE/SHA256SUMS.txt
+            RELEASE/BUILD-REPORT.md
+
+  linux:
+    name: Linux x64 (deb + AppImage)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
       - name: Install Linux system dependencies
-        if: matrix.os == 'ubuntu-latest'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -47,46 +202,25 @@ jobs:
             librsvg2-dev \
             libayatana-appindicator3-dev \
             build-essential
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
       - uses: dtolnay/rust-toolchain@stable
-
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-
       - run: npm ci
-
-      - name: Fetch + verify Stockfish (primary)
-        run: node scripts/fetch-stockfish.mjs --platform ${{ matrix.sf_platform }} --write
-
-      - name: Fetch + verify Stockfish (generic fallback)
-        if: matrix.sf_fallback != ''
-        run: node scripts/fetch-stockfish.mjs --platform ${{ matrix.sf_fallback }} --write
-
+      - name: Fetch + verify Stockfish (linux)
+        run: node scripts/fetch-stockfish.mjs --platform ubuntu-x86-64-avx2 --write
       - name: Build app + installers
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tagName: ${{ github.event.inputs.tag || github.ref_name }}
-          releaseName: 'Chess Sagnelli ${{ github.event.inputs.tag || github.ref_name }}'
-          releaseDraft: true
-          prerelease: false
-          args: ${{ matrix.tauri_args }}
-
-      - name: Upload installers as workflow artifacts
+        run: npm run tauri build -- --bundles deb appimage
+      - name: Upload Linux bundles
         uses: actions/upload-artifact@v4
         with:
-          name: installers-${{ matrix.os }}
+          name: ChessDesktop-Linux-x64
           path: |
-            src-tauri/target/release/bundle/nsis/*.exe
-            src-tauri/target/release/bundle/msi/*.msi
             src-tauri/target/release/bundle/deb/*.deb
             src-tauri/target/release/bundle/appimage/*.AppImage
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 30

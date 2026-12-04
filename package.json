@@ -1,7 +1,7 @@
 {
   "name": "chess-sagnelli-desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Plataforma de ajedrez de escritorio con Stockfish, bots por ELO, Game Review y entrenamiento.",
   "license": "GPL-3.0-or-later",

@@ -1,8 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Chess Sagnelli",
-  "version": "0.1.0",
-  "identifier": "com.sagnelli.chess",
+  "productName": "Chess Desktop",
+  "mainBinaryName": "ChessDesktop",
+  "version": "1.0.0",
+  "identifier": "com.sagnelli.chessdesktop",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +13,7 @@
   "app": {
     "windows": [
       {
-        "title": "Chess Sagnelli",
+        "title": "Chess Desktop",
         "width": 1280,
         "height": 820,
         "minWidth": 1024,
@@ -43,11 +44,11 @@
     "longDescription": "Plataforma de ajedrez de escritorio, local y offline, con Stockfish como motor central, bots configurables por ELO, Game Review con Expected Points, estadísticas y entrenamiento personalizado.",
     "shortDescription": "Ajedrez de escritorio con Stockfish, bots por ELO y Game Review.",
     "category": "Game",
-    "copyright": "© Chess Sagnelli",
-    "publisher": "Chess Sagnelli",
+    "copyright": "© 2026 Chess Desktop",
+    "publisher": "Chess Desktop",
     "windows": {
       "nsis": {
-        "installMode": "currentUser",
+        "installMode": "both",
         "languages": ["Spanish", "English"],
         "displayLanguageSelector": true
       }
