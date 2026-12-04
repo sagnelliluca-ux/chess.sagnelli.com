@@ -17,16 +17,21 @@
 | Arquitectura | x86_64 (target `x86_64-pc-windows-msvc`) |
 | Tauri | CLI 2.3.1 · crate `tauri` 2.13 |
 | Stockfish | 16.1 oficial, sin modificar (red NNUE embebida) |
-| Run de CI | https://github.com/sagnelliluca-ux/chess.sagnelli.com/actions/runs/47272585676 |
+| Run de CI (Release publicada) | https://github.com/sagnelliluca-ux/chess.sagnelli.com/actions/runs/47417295599 |
+| Release en borrador | "Chess Desktop v1.0.0" (tag `v1.0.0`) en la pestaña *Releases* del repo |
+
+> Fuente autoritativa de los hashes: `SHA256SUMS.txt` adjunto a la release.
+> Cada recompilación cambia los hashes del instalador (NSIS/MSI incrustan
+> marcas de tiempo); los de abajo corresponden a la release publicada.
 
 ## Entregables (reales, verificables)
 
 | Archivo | Bytes | ~ | SHA-256 |
 |---------|------:|---|---------|
-| `ChessDesktop-Setup.exe` (NSIS) | 111 200 519 | 106 MB | `c8765774ca5f6783b872dfa2ce930e9d42250b3bf71e82e7b9c3526b503f3efe` |
-| `ChessDesktop-1.0.0-x64.msi` (MSI) | 121 118 720 | 115 MB | `71edb520318c22717b98e4b1e409234cf9c50744e11ade904ceab89fbaf2a356` |
-| `ChessDesktop.exe` | 5 765 120 | 5.5 MB | `d04a7bd6e2546298d642ae77ae150ca8f39aeb1385bed461f17351131e3a0da2` |
-| `portable/ChessDesktop.exe` | 5 765 120 | 5.5 MB | `d04a7bd6e2546298d642ae77ae150ca8f39aeb1385bed461f17351131e3a0da2` |
+| `ChessDesktop-Setup.exe` (NSIS) | 111 196 125 | 106 MB | `9a53494c4f6ef0956d8634c197ebd735fe24eeef6fe39ae47db5c721dd569d96` |
+| `ChessDesktop-1.0.0-x64.msi` (MSI) | 121 118 720 | 115 MB | `c071b5eda387508250a5dd99972e162d65903a5c7bd1e123b693bcbc7fe6fd80` |
+| `ChessDesktop.exe` | 5 765 120 | 5.5 MB | `0545d2bfd02135e9661d66e79843a97669ce21cc2548d2b75f2a734a4dd53396` |
+| `portable/ChessDesktop.exe` | 5 765 120 | 5.5 MB | `0545d2bfd02135e9661d66e79843a97669ce21cc2548d2b75f2a734a4dd53396` |
 | `portable/stockfish/stockfish-windows-x86-64-avx2.exe` | 70 183 936 | 67 MB | `ade84959e2e1517ca0bcd596cb6a7dea8ffc22b2341c1f2e4f8f8001e3e4c99f` |
 | `portable/stockfish/stockfish-windows-x86-64.exe` | 70 176 768 | 67 MB | `e384c82c3b016a29273f927b7b58c2ef5ac90222414d0b6c5c237dd85850baa2` |
 | `licenses/STOCKFISH-GPL-3.0.txt` | 35 825 | — | `2f033083e7c8fca81fbcf5da838d437c0bc2bdd26df17df282f1f616d942d1e3` |

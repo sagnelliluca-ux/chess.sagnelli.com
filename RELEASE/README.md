@@ -1,27 +1,27 @@
 # RELEASE — Chess Desktop 1.0.0
 
-## ⬇️ Descargar el instalador (ya construido en Windows real)
+## ⬇️ Descargar el instalador (ya construido y publicado)
 
-El build de Windows **ya se ejecutó con éxito** en un runner `windows-latest`.
-Descarga el instalador desde tu repositorio privado:
+El build de Windows se ejecutó con éxito en un runner `windows-latest` y el
+propio runner publicó una **GitHub Release en borrador** con los instaladores:
 
-1. Abre: **https://github.com/sagnelliluca-ux/chess.sagnelli.com/actions/runs/47272585676**
-2. Baja hasta **Artifacts** y descarga **`ChessDesktop-Windows-x64`** (un `.zip`).
-3. Descomprime. Dentro está `ChessDesktop-Setup.exe` (instalador NSIS, 106 MB),
-   `ChessDesktop.exe`, el `.msi`, la carpeta `portable/`, `licenses/`,
-   `SHA256SUMS.txt` y `BUILD-REPORT.md`.
-4. Ejecuta `ChessDesktop-Setup.exe` en Windows 10/11 x64.
+1. Abre la pestaña **Releases**:
+   **https://github.com/sagnelliluca-ux/chess.sagnelli.com/releases**
+2. Entra en el borrador **"Chess Desktop v1.0.0"** y descarga
+   **`ChessDesktop-Setup.exe`** (instalador NSIS, 106 MB). También están el
+   `.msi`, `ChessDesktop.exe`, `SHA256SUMS.txt` y `BUILD-REPORT.md`.
+3. Ejecuta `ChessDesktop-Setup.exe` en Windows 10/11 x64.
+4. (Opcional) Pulsa **Publish release** para fijar el tag `v1.0.0` de forma
+   permanente.
 
-Verifica la descarga (PowerShell): el SHA-256 de `ChessDesktop-Setup.exe` debe ser
-`c8765774ca5f6783b872dfa2ce930e9d42250b3bf71e82e7b9c3526b503f3efe`
-(todos los hashes en `BUILD-REPORT.md`).
+Verifica la descarga (PowerShell):
+`Get-FileHash .\ChessDesktop-Setup.exe -Algorithm SHA256` debe dar
+`9a53494c4f6ef0956d8634c197ebd735fe24eeef6fe39ae47db5c721dd569d96`
+(todos los hashes en `SHA256SUMS.txt` de la release).
 
-> Para una **release en borrador permanente** con los instaladores adjuntos (en
-> vez de un artefacto que caduca a los 30 días), hay que publicar el tag `v1.0.0`.
-> El entorno de desarrollo de Claude no puede crear tags (el proxy bloquea esa
-> operación); créalo tú desde tu clon: `git tag v1.0.0 && git push origin v1.0.0`,
-> o lánzalo en *Actions → Release → Run workflow*. Eso dispara el mismo build y
-> adjunta los `.exe`/`.msi` a la GitHub Release en borrador.
+> La versión **portable** (ejecutable + `stockfish/` + README, sin instalador)
+> va dentro del artefacto `ChessDesktop-Windows-x64` del run de Release
+> (*Actions → Release → Artifacts*), ya que GitHub Releases no admite carpetas.
 
 ---
 
