@@ -1,0 +1,24 @@
+{
+  "comment": "Pinned Stockfish release bundled with the app. SHA-256 values are filled in by scripts/fetch-stockfish.mjs after the official download is verified. Do not hand-edit hashes.",
+  "version": "16.1",
+  "tag": "sf_16.1",
+  "source": "https://github.com/official-stockfish/Stockfish/releases/tag/sf_16.1",
+  "license": "GPL-3.0-or-later",
+  "artifacts": {
+    "windows-x86-64-avx2": {
+      "file": "stockfish-windows-x86-64-avx2.exe",
+      "url": "https://github.com/official-stockfish/Stockfish/releases/download/sf_16.1/stockfish-windows-x86-64-avx2.zip",
+      "sha256": null
+    },
+    "windows-x86-64": {
+      "file": "stockfish-windows-x86-64.exe",
+      "url": "https://github.com/official-stockfish/Stockfish/releases/download/sf_16.1/stockfish-windows-x86-64.zip",
+      "sha256": null
+    },
+    "ubuntu-x86-64-avx2": {
+      "file": "stockfish-ubuntu-x86-64-avx2",
+      "url": "https://github.com/official-stockfish/Stockfish/releases/download/sf_16.1/stockfish-ubuntu-x86-64-avx2.tar",
+      "sha256": null
+    }
+  }
+}
