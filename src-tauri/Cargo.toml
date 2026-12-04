@@ -1,0 +1,50 @@
+[package]
+name = "chess-sagnelli"
+version = "0.1.0"
+description = "Plataforma de ajedrez de escritorio con Stockfish, bots por ELO, Game Review y entrenamiento."
+authors = ["Chess Sagnelli"]
+edition = "2021"
+rust-version = "1.77"
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "chess_sagnelli_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "chess-sagnelli"
+path = "src/main.rs"
+
+# Offline ELO calibration harness (self-play / anchor matches).
+[[bin]]
+name = "calibrate"
+path = "src/bin/calibrate.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "io-util", "sync", "time"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+thiserror = "2"
+anyhow = "1"
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4"] }
+directories = "5"
+
+[features]
+# this feature is used for production builds or when a dev server is not specified, DO NOT REMOVE!!
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

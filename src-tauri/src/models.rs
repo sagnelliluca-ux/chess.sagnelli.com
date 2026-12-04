@@ -1,0 +1,160 @@
+//! Serde data contracts shared with the TypeScript frontend.
+//! All structs use camelCase to match the `src/types` definitions exactly.
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UserProfile {
+    pub id: i64,
+    pub name: String,
+    pub avatar: Option<String>,
+    pub rating: f64,
+    pub rating_deviation: f64,
+    pub rating_volatility: f64,
+    pub estimated_rating: i64,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileStats {
+    pub games_played: i64,
+    pub wins: i64,
+    pub losses: i64,
+    pub draws: i64,
+    pub current_streak: i64,
+    pub best_streak: i64,
+    pub average_accuracy: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppSettings {
+    pub theme: String,
+    pub locale: String,
+    pub board_theme: String,
+    pub piece_set: String,
+    pub show_coordinates: bool,
+    pub show_legal_moves: bool,
+    pub show_last_move: bool,
+    pub animation_ms: i64,
+    pub sound_enabled: bool,
+    pub auto_flip: bool,
+    pub confirm_resign: bool,
+    pub analysis_threads: i64,
+    pub analysis_hash_mb: i64,
+    pub play_threads: i64,
+    pub play_hash_mb: i64,
+    pub review_depth: i64,
+    pub review_multi_pv: i64,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            theme: "dark".into(),
+            locale: "es".into(),
+            board_theme: "emerald".into(),
+            piece_set: "sagnelli".into(),
+            show_coordinates: true,
+            show_legal_moves: true,
+            show_last_move: true,
+            animation_ms: 180,
+            sound_enabled: true,
+            auto_flip: false,
+            confirm_resign: true,
+            analysis_threads: 2,
+            analysis_hash_mb: 256,
+            play_threads: 1,
+            play_hash_mb: 64,
+            review_depth: 18,
+            review_multi_pv: 3,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimeControl {
+    pub base_seconds: i64,
+    pub increment_seconds: i64,
+    pub preset: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BotConfig {
+    pub target_elo: i64,
+    pub estimated_elo: Option<i64>,
+    pub style: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MoveRecord {
+    pub ply: i64,
+    pub san: String,
+    pub uci: String,
+    pub fen_before: String,
+    pub fen_after: String,
+    pub color: String,
+    pub clock_ms: Option<i64>,
+    pub time_spent_ms: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameRecord {
+    #[serde(default)]
+    pub id: i64,
+    pub created_at: String,
+    pub updated_at: String,
+    pub white_name: String,
+    pub black_name: String,
+    pub human_color: Option<String>,
+    pub result: String,
+    pub termination: String,
+    pub time_control: TimeControl,
+    pub bot: Option<BotConfig>,
+    pub start_fen: String,
+    pub pgn: String,
+    pub moves: Vec<MoveRecord>,
+    pub eco_code: Option<String>,
+    pub opening_name: Option<String>,
+    pub favorite: bool,
+    pub reviewed: bool,
+    #[serde(default)]
+    pub accuracy_white: Option<f64>,
+    #[serde(default)]
+    pub accuracy_black: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameSummary {
+    pub id: i64,
+    pub created_at: String,
+    pub white_name: String,
+    pub black_name: String,
+    pub result: String,
+    pub termination: String,
+    pub human_color: Option<String>,
+    pub bot_elo: Option<i64>,
+    pub time_preset: String,
+    pub opening_name: Option<String>,
+    pub move_count: i64,
+    pub favorite: bool,
+    pub reviewed: bool,
+    pub accuracy_white: Option<f64>,
+    pub accuracy_black: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RatingHistoryPoint {
+    pub at: String,
+    pub rating: f64,
+    pub rating_deviation: f64,
+}
