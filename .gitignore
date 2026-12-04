@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+dist-ssr/
+*.local
+
+# Tauri build artifacts
+src-tauri/target/
+src-tauri/gen/
+
+# Bundled engine binaries (fetched at build time, verified by hash; never committed)
+src-tauri/resources/stockfish/*.exe
+src-tauri/resources/stockfish/*.nnue
+src-tauri/resources/stockfish/stockfish-*
+!src-tauri/resources/stockfish/README.md
+!src-tauri/resources/stockfish/stockfish.lock.json
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+.vitest/
+
+# Local user data / databases (never commit personal games)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+app-data/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Logs & env
+*.log
+.env
+.env.*
+!.env.example
+
+# Rust
+Cargo.lock.orig
+
+# TS build info
+*.tsbuildinfo
