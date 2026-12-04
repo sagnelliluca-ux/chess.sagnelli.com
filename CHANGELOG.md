@@ -5,6 +5,26 @@ semántico.
 
 ## [Unreleased]
 
+### Added — Hito 6 (Game Review y Análisis)
+- Modelo de Expected Points propio (logístico cp→probabilidad dependiente del
+  rating, con WDL cuando el motor lo reporta y mates a 1/0), clasificador por
+  umbrales de pérdida de EP con prioridades, precisión por jugada y agregada, y
+  verificación de sacrificio por SEE con chess.js. Módulos puros y testeados.
+- Orquestador de Game Review: evaluación por jugada con MultiPV, EP antes/después,
+  libro de aperturas, detección de "única jugada buena" y de error del rival,
+  con progreso y cancelación cooperativa.
+- Página Game Review: selector de partidas, barra de progreso/cancelar, tablero
+  con flecha coloreada por clasificación, gráfica de evaluación Recharts clicable,
+  lista de jugadas coloreada, detalle por jugada, resumen de precisión por bando,
+  explorador de variantes que no altera la partida y navegación con teclado;
+  persiste precisión y marca de analizada en la partida.
+- Página de Análisis en vivo: MultiPV en streaming, iniciar/detener, barra de
+  evaluación, líneas PV con SAN clicables, cargar FEN y explorar en el tablero.
+- El motor de reserva del navegador se limita en profundidad (review ≤4,
+  análisis ≤8) y la UI avisa de que escritorio usa Stockfish real.
+- 24 tests de dominio (EP/clasificación/precisión/SEE) + 2 del orquestador y
+  2 E2E nuevos (Game Review de extremo a extremo y Análisis en vivo).
+
 ### Added — Hito 5 (Partidas, Biblioteca, PGN y FEN)
 - Biblioteca de partidas: búsqueda por jugador/apertura, filtros (resultado,
   favoritas, analizadas), marcar favoritas, borrar con confirmación, ver PGN

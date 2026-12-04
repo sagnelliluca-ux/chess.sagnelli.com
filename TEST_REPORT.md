@@ -185,6 +185,37 @@ E2E nuevos (`library.spec.ts`, 2):
 - la Biblioteca muestra el estado vacío antes de guardar partidas
 - importar un PGN (vía `filechooser`) lo muestra en la lista y "Ver PGN" abre los movimientos
 
+## Hito 6 — Game Review + Análisis
+
+| Comando | Resultado |
+|---------|-----------|
+| `npm run typecheck` | ✅ 0 errores |
+| `npm run lint` | ✅ 0/0 |
+| `npm run test` | ✅ 91/91 |
+| `PW_CHROMIUM_PATH=… npm run e2e` | ✅ 8/8 |
+
+Vitest nuevos (dominio de review, sobre fixtures y el motor de reserva):
+- `review.test.ts` — 18 (Expected Points: perspectiva del que mueve, WDL vs cp,
+  mates a 1/0, pendiente por rating; clasificador: umbrales y prioridades, Teoría,
+  Brillante con sacrificio, Genial por única jugada, Oportunidad perdida; precisión
+  por jugada y agregada)
+- `see.test.ts` — 6 (balance material de capturas legales vía chess.js, detección
+  de sacrificio neto, no-sacrificio en captura igual o favorable)
+- `reviewService.test.ts` — 2 (análisis de las 6 medias jugadas con resumen coherente
+  y conteos por bando; cancelación cooperativa devuelve resultados parciales)
+
+E2E nuevos (`review.spec.ts`, 2):
+- Game Review de extremo a extremo: siembra una partida de 4 medias jugadas en el
+  mock DB, el selector la lista, se ejecuta el análisis sobre el motor de reserva y
+  aparece el resumen con precisión de ambos bandos y la lista de jugadas
+- Análisis en vivo: iniciar el análisis de la posición inicial transmite al menos
+  una línea PV del motor de reserva
+
+Nota de honestidad: ambos recorridos E2E usan el **motor de reserva** del navegador
+(negamax puro en JS), más débil y con profundidad limitada (review ≤4, análisis ≤8).
+Verifican el cableado de la interfaz y del canal de análisis, no la fuerza del motor;
+en escritorio la misma interfaz usa Stockfish real a la profundidad de Ajustes.
+
 ## Hitos siguientes
 Pendientes. Cada uno añadirá su sección con comandos y resultados antes de
 marcarse como completado en `STATUS.md`.

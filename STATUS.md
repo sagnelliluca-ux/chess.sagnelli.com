@@ -7,7 +7,7 @@ Estado honesto por funcionalidad. Categorías:
 - **Pendiente** — no empezado.
 - **Bloqueado** — no se puede completar en este entorno (se indica la razón).
 
-_Última actualización: Hito 5._
+_Última actualización: Hito 6._
 
 ## Hito 0 — Auditoría del entorno · Implementado y probado
 - SO Ubuntu 24.04 x86_64, 4 CPU, 15 GiB RAM.
@@ -69,7 +69,18 @@ _Última actualización: Hito 5._
 - **Importación/exportación de archivos** portable (`lib/fileIo.ts`): descarga vía Blob y selección con `input[type=file]`, funciona en el navegador y dentro del webview de Tauri. (Diálogos nativos de guardar/abrir: refinamiento del Hito 9.)
 - **Adaptadores** `GameRecord` ↔ PGN (`features/library/pgnAdapters.ts`): exportar un registro a PGN con cabeceras (fecha, ELO del bot, apertura/ECO, control de tiempo, terminación) e importar PGN a registros guardables.
 - **Probado E2E (Playwright)**: Biblioteca muestra estado vacío; importar un PGN lo muestra en la lista y abre su PGN. 6/6 E2E en total (con las de Juego).
-## Hito 6 — Game Review · Pendiente
+## Hito 6 — Game Review + Análisis · Implementado y probado
+- **Modelo de Expected Points** (`domain/review/expectedPoints.ts`, puro): EP = P(victoria)+0.5·P(tablas), modelo logístico **propio** cp→probabilidad con pendiente dependiente del rating del jugador (`logisticScale(rating)`), uso de **WDL** del motor cuando está disponible y mates colapsados a 1/0, siempre desde la perspectiva del que mueve. Documentado como modelo propio, no una evaluación inventada del motor.
+- **Clasificador** (`domain/review/classify.ts`, puro): umbrales públicos sobre pérdida de EP (Mejor ≤.02 / Buena ≤.05 / Imprecisión ≤.10 / Error ≤.20 / Error grave) con intervalos semiabiertos y tolerancia 1e-4, y prioridad Teoría > Brillante > Genial > Mejor > Oportunidad perdida > Excelente > Buena > Imprecisión > Error > Error grave.
+- **Precisión** (`domain/review/accuracy.ts`, puro): por jugada `100·e^(−4.31·pérdidaEP)`, agregada como media de la media armónica y la media ponderada por volatilidad. Documentado (no es el CAPS de otra plataforma).
+- **SEE / sacrificio** (`domain/review/see.ts`, puro): balance material de una jugada y verificación de sacrificio mediante capturas legales de **chess.js** (única fuente de verdad), insumo de la categoría Brillante.
+- **Probado (dominio)**: 18 tests de EP+clasificación+precisión y 6 de SEE (24 en total).
+- **Orquestador** (`features/game-review/reviewService.ts`): recorre cada jugada, evalúa la posición previa con MultiPV (mejor + 2ª línea para "única jugada buena"), reutiliza la evaluación cuando se jugó la mejor y, si no, evalúa la posición posterior (o estado terminal) con `flipEp`; compone EP, clasificación, precisión, libro de aperturas (ECO, solo ≤20 medias jugadas), sacrificio (SEE) y detección de error del rival. Reporta **progreso** por jugada y admite **cancelación** cooperativa. **Probado**: 2 tests sobre el motor de reserva (resumen coherente, cancelación devuelve parciales).
+- **Página Game Review** (`features/game-review/GameReviewPage.tsx`): selector de partidas; ejecución con **barra de progreso y cancelar**; tablero en la media jugada vista con **flecha coloreada por la clasificación** de la jugada; **gráfica de evaluación Recharts clicable** (saltar a la jugada); **lista de movimientos coloreada** por clasificación con glifos; **detalle por jugada** (clasificación, precisión, pérdida de EP, mejor jugada, mejor línea en SAN); **resumen de precisión por bando**; **explorador de variantes** sobre el tablero que **no altera la partida original**; navegación con teclado (←/→). El resultado del análisis (precisión por bando + marca `reviewed`) se **persiste** en la partida.
+- **Página de Análisis en vivo** (`features/analysis/AnalysisPage.tsx`): análisis con **MultiPV** transmitido por `engineService.analyze`, **iniciar/detener**, **barra de evaluación** (perspectiva de las blancas, cp→peones o mate), **líneas PV** con puntuación y SAN (clic en la jugada principal para reproducirla en el tablero), **cargar FEN** con validación y **posición inicial**; el tablero es interactivo (explorar jugadas re-dispara el análisis cuando está activo).
+- **Honestidad del motor en navegador**: el Game Review y el Análisis usan el **motor de reserva** (negamax puro en JS) cuando no hay Stockfish; es más débil y se **limita la profundidad** (review ≤4, análisis ≤8) para mantener la UI responsiva. La aplicación de escritorio usa **Stockfish real** a la profundidad configurada en Ajustes. La UI avisa de ello explícitamente.
+- **Probado E2E (Playwright)**: lista la partida sembrada y la analiza de extremo a extremo (resumen con precisión de ambos bandos y lista de jugadas); el análisis en vivo transmite líneas del motor para la posición inicial. 8/8 E2E en total.
+
 ## Hito 7 — Perfil y estadísticas · Pendiente
 ## Hito 8 — Entrenamiento · Pendiente
 ## Hito 9 — Productización · Pendiente
