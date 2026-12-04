@@ -83,6 +83,9 @@ export interface GameRecord {
   favorite: boolean;
   /** Whether a full Game Review has been computed. */
   reviewed: boolean;
+  /** Player accuracy from the latest review, if any. */
+  accuracyWhite?: number | null;
+  accuracyBlack?: number | null;
 }
 
 export interface GameSummary {

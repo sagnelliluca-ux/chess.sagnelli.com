@@ -1,0 +1,413 @@
+import { create } from 'zustand';
+import { ChessGame } from '@/domain/chess/ChessGame';
+import type { PieceColor, PieceSymbol, Square, VerboseMove } from '@/domain/chess/types';
+import { STARTING_FEN } from '@/domain/chess/types';
+import {
+  applyMove,
+  createClock,
+  formatClock,
+  pauseClock,
+  startClock,
+  tickClock,
+  type ClockState,
+} from '@/domain/chess/clock';
+import { engineService } from '@/services/engineService';
+import { resolveStrength } from '@/domain/engine/strength';
+import { dataService } from '@/services/dataService';
+import type {
+  BotConfig,
+  BotStyle,
+  Color,
+  GameResult,
+  MoveRecord,
+  Termination,
+  TimeControl,
+} from '@/types';
+import { detectOpening } from '@/domain/chess/openings';
+
+export type GamePhase = 'setup' | 'playing' | 'finished';
+export type GameMode = 'bot' | 'local';
+
+export interface MatchConfig {
+  mode: GameMode;
+  humanColor: Color | 'random';
+  bot: { targetElo: number; style: BotStyle; name: string };
+  time: TimeControl;
+}
+
+interface GameState {
+  phase: GamePhase;
+  mode: GameMode;
+  fen: string;
+  history: VerboseMove[];
+  /** Ply currently being viewed (for history navigation); equals history length when live. */
+  viewPly: number;
+  orientation: Orientation;
+  humanColor: Color | null;
+  bot: BotConfig | null;
+  time: TimeControl;
+  clock: ClockState;
+  lastMove: { from: Square; to: Square } | null;
+  checkSquare: Square | null;
+  result: GameResult;
+  termination: Termination;
+  thinking: boolean;
+  openingName: string | null;
+  ecoCode: string | null;
+  savedGameId: number | null;
+  startedAt: string | null;
+  // actions
+  configureAndStart: (config: MatchConfig) => Promise<void>;
+  playHumanMove: (from: Square, to: Square, promotion?: PieceSymbol) => void;
+  resign: () => void;
+  agreeDraw: () => void;
+  newGame: () => void;
+  flip: () => void;
+  navigate: (ply: number) => void;
+  tick: (elapsedMs: number) => void;
+}
+
+type Orientation = 'white' | 'black';
+
+// Non-reactive engine/game handle kept outside React state.
+let game = new ChessGame();
+let moveStartTs = 0;
+let seed = Math.floor(Math.random() * 1e9);
+
+function pickColor(choice: Color | 'random'): Color {
+  if (choice === 'random') return Math.random() < 0.5 ? 'white' : 'black';
+  return choice;
+}
+
+function colorToPiece(c: Color): PieceColor {
+  return c === 'white' ? 'w' : 'b';
+}
+
+export const useGameStore = create<GameState>((set, get) => ({
+  phase: 'setup',
+  mode: 'bot',
+  fen: STARTING_FEN,
+  history: [],
+  viewPly: 0,
+  orientation: 'white',
+  humanColor: 'white',
+  bot: null,
+  time: { baseSeconds: 300, incrementSeconds: 3, preset: 'blitz' },
+  clock: createClock(300, 3),
+  lastMove: null,
+  checkSquare: null,
+  result: '*',
+  termination: 'in_progress',
+  thinking: false,
+  openingName: null,
+  ecoCode: null,
+  savedGameId: null,
+  startedAt: null,
+
+  configureAndStart: async (config) => {
+    game = new ChessGame();
+    seed = Math.floor(Math.random() * 1e9);
+    const humanColor = config.mode === 'local' ? null : pickColor(config.humanColor);
+    const bot: BotConfig | null =
+      config.mode === 'bot'
+        ? {
+            targetElo: config.bot.targetElo,
+            estimatedElo: null,
+            style: config.bot.style,
+            name: config.bot.name,
+          }
+        : null;
+    const clock = startClock(createClock(config.time.baseSeconds, config.time.incrementSeconds), 'w');
+    set({
+      phase: 'playing',
+      mode: config.mode,
+      fen: game.fen(),
+      history: [],
+      viewPly: 0,
+      orientation: humanColor === 'black' ? 'black' : 'white',
+      humanColor,
+      bot,
+      time: config.time,
+      clock,
+      lastMove: null,
+      checkSquare: null,
+      result: '*',
+      termination: 'in_progress',
+      thinking: false,
+      openingName: null,
+      ecoCode: null,
+      savedGameId: null,
+      startedAt: new Date().toISOString(),
+    });
+    moveStartTs = Date.now();
+    // If the bot plays white, let it move first.
+    if (config.mode === 'bot' && humanColor === 'black') {
+      void triggerBotMove(get, set);
+    }
+  },
+
+  playHumanMove: (from, to, promotion) => {
+    const state = get();
+    if (state.phase !== 'playing' || state.thinking) return;
+    if (state.viewPly !== state.history.length) return; // viewing history
+    // In bot mode, only allow the human's color to move.
+    if (state.mode === 'bot' && state.humanColor) {
+      if (game.turn() !== colorToPiece(state.humanColor)) return;
+    }
+    const move = game.move({ from, to, promotion });
+    if (!move) return;
+    commitMove(move, get, set);
+    // Trigger bot reply if applicable.
+    const after = get();
+    if (after.phase === 'playing' && after.mode === 'bot') {
+      void triggerBotMove(get, set);
+    }
+  },
+
+  resign: () => {
+    const state = get();
+    if (state.phase !== 'playing') return;
+    // The side to move resigns (or human in bot mode).
+    const loser =
+      state.mode === 'bot' && state.humanColor
+        ? colorToPiece(state.humanColor)
+        : game.turn();
+    endGame(loser === 'w' ? '0-1' : '1-0', 'resignation', get, set);
+  },
+
+  agreeDraw: () => {
+    const state = get();
+    if (state.phase !== 'playing') return;
+    endGame('1/2-1/2', 'agreement', get, set);
+  },
+
+  newGame: () => {
+    game = new ChessGame();
+    set({
+      phase: 'setup',
+      fen: game.fen(),
+      history: [],
+      viewPly: 0,
+      lastMove: null,
+      checkSquare: null,
+      result: '*',
+      termination: 'in_progress',
+      thinking: false,
+      openingName: null,
+      ecoCode: null,
+      savedGameId: null,
+    });
+  },
+
+  flip: () => set((s) => ({ orientation: s.orientation === 'white' ? 'black' : 'white' })),
+
+  navigate: (ply) => {
+    const state = get();
+    const clamped = Math.max(0, Math.min(ply, state.history.length));
+    // Rebuild a view FEN by replaying to `clamped`.
+    const view = new ChessGame();
+    for (let i = 0; i < clamped; i++) {
+      const m = state.history[i]!;
+      view.move({ from: m.from, to: m.to, promotion: m.promotion });
+    }
+    const last =
+      clamped > 0 ? state.history[clamped - 1]! : null;
+    set({
+      viewPly: clamped,
+      fen: view.fen(),
+      lastMove: last ? { from: last.from, to: last.to } : null,
+      checkSquare: clamped === state.history.length ? state.checkSquare : null,
+    });
+  },
+
+  tick: (elapsedMs) => {
+    const state = get();
+    if (state.phase !== 'playing' || state.clock.unlimited) return;
+    const clock = tickClock(state.clock, elapsedMs);
+    if (clock.flagged) {
+      // The side that flagged loses (unless opponent has insufficient material — simplified).
+      set({ clock });
+      endGame(clock.flagged === 'w' ? '0-1' : '1-0', 'timeout', get, set);
+      return;
+    }
+    set({ clock });
+  },
+}));
+
+/** Apply a move already played on `game` to the store, update clock + status. */
+function commitMove(
+  move: VerboseMove,
+  get: () => GameState,
+  set: (partial: Partial<GameState>) => void,
+) {
+  const state = get();
+  const now = Date.now();
+  const spent = now - moveStartTs;
+  moveStartTs = now;
+  const mover: PieceColor = move.color;
+  let clock = applyMove(state.clock, mover);
+  const history = [...state.history, move];
+  const status = game.status();
+  const opening = detectOpening(game.fen(), history.map((m) => m.san));
+  set({
+    fen: game.fen(),
+    history,
+    viewPly: history.length,
+    lastMove: { from: move.from, to: move.to },
+    checkSquare: status.inCheck ? game.kingSquare(status.turn) : null,
+    clock,
+    openingName: opening?.name ?? state.openingName,
+    ecoCode: opening?.eco ?? state.ecoCode,
+  });
+  // Record time spent on the move for the record (approximation).
+  lastSpent.set(history.length, spent);
+
+  if (status.isGameOver) {
+    const { result, termination } = resultFromStatus(status.reason, status.winner);
+    clock = pauseClock(clock);
+    set({ clock });
+    endGame(result, termination, get, set);
+  }
+}
+
+async function triggerBotMove(
+  get: () => GameState,
+  set: (partial: Partial<GameState>) => void,
+) {
+  const state = get();
+  if (state.phase !== 'playing' || !state.bot) return;
+  // Only move when it's the bot's turn.
+  if (state.humanColor && game.turn() === colorToPiece(state.humanColor)) return;
+  set({ thinking: true });
+  const strength = resolveStrength(state.bot.targetElo, state.bot.style, null, null);
+  try {
+    const res = await engineService.play({
+      fen: game.fen(),
+      limits: strength.limits,
+      uciElo: strength.uciElo,
+      targetElo: state.bot.targetElo,
+      style: state.bot.style,
+      seed: seed + game.history().length,
+    });
+    if (get().phase !== 'playing') return;
+    if (res.bestMove) {
+      const move = game.moveUci(res.bestMove);
+      if (move) {
+        set({ thinking: false });
+        commitMove(move, get, set);
+        return;
+      }
+    }
+    set({ thinking: false });
+  } catch {
+    set({ thinking: false });
+  }
+}
+
+function resultFromStatus(
+  reason: string | null,
+  winner: PieceColor | null,
+): { result: GameResult; termination: Termination } {
+  switch (reason) {
+    case 'checkmate':
+      return { result: winner === 'w' ? '1-0' : '0-1', termination: 'checkmate' };
+    case 'stalemate':
+      return { result: '1/2-1/2', termination: 'stalemate' };
+    case 'threefold':
+      return { result: '1/2-1/2', termination: 'repetition' };
+    case 'insufficient':
+      return { result: '1/2-1/2', termination: 'insufficient' };
+    case 'fifty_move':
+      return { result: '1/2-1/2', termination: 'fifty_move' };
+    default:
+      return { result: '*', termination: 'in_progress' };
+  }
+}
+
+const lastSpent = new Map<number, number>();
+
+function endGame(
+  result: GameResult,
+  termination: Termination,
+  get: () => GameState,
+  set: (partial: Partial<GameState>) => void,
+) {
+  const state = get();
+  if (state.phase === 'finished') return;
+  set({
+    phase: 'finished',
+    result,
+    termination,
+    thinking: false,
+    clock: pauseClock(state.clock),
+  });
+  void persistGame(get);
+}
+
+/** Auto-save the finished game to the local database. */
+async function persistGame(get: () => GameState) {
+  const state = get();
+  const now = new Date().toISOString();
+  const humanName = 'Jugador';
+  const botName = state.bot ? state.bot.name : 'Jugador 2';
+  const whiteName =
+    state.mode === 'local'
+      ? 'Blancas'
+      : state.humanColor === 'white'
+        ? humanName
+        : botName;
+  const blackName =
+    state.mode === 'local'
+      ? 'Negras'
+      : state.humanColor === 'black'
+        ? humanName
+        : botName;
+  const moves: MoveRecord[] = buildMoveRecords(state.history);
+  try {
+    const saved = await dataService.saveGame({
+      createdAt: state.startedAt ?? now,
+      updatedAt: now,
+      whiteName,
+      blackName,
+      humanColor: state.humanColor,
+      result: state.result,
+      termination: state.termination,
+      timeControl: state.time,
+      bot: state.bot,
+      startFen: STARTING_FEN,
+      pgn: game.pgn(),
+      moves,
+      ecoCode: state.ecoCode,
+      openingName: state.openingName,
+      favorite: false,
+      reviewed: false,
+      accuracyWhite: null,
+      accuracyBlack: null,
+    });
+    useGameStore.setState({ savedGameId: saved.id });
+  } catch {
+    // Persistence failure should not crash the UI; surfaced elsewhere.
+  }
+}
+
+function buildMoveRecords(history: VerboseMove[]): MoveRecord[] {
+  const replay = new ChessGame();
+  const records: MoveRecord[] = [];
+  history.forEach((m, i) => {
+    const fenBefore = replay.fen();
+    replay.move({ from: m.from, to: m.to, promotion: m.promotion });
+    records.push({
+      ply: i + 1,
+      san: m.san,
+      uci: m.uci,
+      fenBefore,
+      fenAfter: replay.fen(),
+      color: m.color === 'w' ? 'white' : 'black',
+      clockMs: null,
+      timeSpentMs: lastSpent.get(i + 1) ?? null,
+    });
+  });
+  return records;
+}
+
+export { formatClock };
