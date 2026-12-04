@@ -27,7 +27,18 @@ _Última actualización: Hito 1._
 - Arranque de la app verificado headless (xvfb): abre ventana, crea la base de datos y aplica la migración 1.
 - Página de Ajustes funcional (tema, idioma, tablero, presupuesto de motor) conectada a la persistencia.
 
-## Hito 2 — Tablero y reglas · Pendiente
+## Hito 2 — Tablero y reglas · Implementado y probado
+- `ChessGame`: envoltura tipada sobre chess.js, **única fuente de verdad** de las reglas. **Probado**: 14 tests (legalidad, enroque, captura al paso, promoción, jaque, mate, ahogado, material insuficiente, PGN round-trip, deshacer, validación FEN).
+- Reloj de ajedrez puro con incremento Fischer y detección de bandera. **Probado**: 7 tests.
+- Geometría del tablero + parser de FEN. **Probado**: 4 tests.
+- Juego de piezas SVG **propio** (6×2), 4 temas de tablero.
+- Componente `Board`: arrastrar y soltar + clic, movimientos legales resaltados, última jugada, jaque, coordenadas, orientación/giro, selector de promoción, flechas, animación de deslizamiento por identidad de pieza.
+- Página de Juego completa: configuración (ELO, estilo, color, tiempo), partida en vivo, relojes, barras de jugador con material capturado, lista de movimientos navegable, detección de fin (mate/ahogado/repetición/50/material/tiempo/abandono/acuerdo), **autoguardado** en SQLite, reconocimiento de apertura, modo 2 jugadores local.
+- Selector de ELO sincronizado (slider con marcas cada 50 + campo numérico exacto, cualquier entero 100–3200, sin redondeo).
+- Controlador de fuerza (mapeo ELO→parámetros, nativo vs. controlador propio). **Probado**: 8 tests (incl. 1327 y 1873 exactos sin redondeo).
+- **Probado E2E (Playwright)**: carga, sincronización slider↔campo, valor exacto sin redondeo, iniciar partida, jugar e4, respuesta del bot. 4/4.
+- Nota: en el navegador el oponente es el motor de reserva; con Stockfish real llega en el Hito 3.
+
 ## Hito 3 — Stockfish · Pendiente
 ## Hito 4 — ELO · Pendiente
 ## Hito 5 — Partidas / PGN / FEN · Pendiente

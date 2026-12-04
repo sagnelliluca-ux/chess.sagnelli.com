@@ -52,6 +52,39 @@ INFO applied migration 1
 La base de datos (`.db`, `.db-wal`, `.db-shm`) se crea correctamente; la ventana
 inicializa (WebKitGTK bajo software rendering).
 
+## Hito 2 — Tablero y reglas
+
+### Frontend
+
+| Comando | Resultado |
+|---------|-----------|
+| `npx tsc --noEmit` | ✅ 0 errores |
+| `npx vite build` | ✅ build OK |
+| `npx eslint . --max-warnings 0` | ✅ 0/0 |
+| `npx vitest run` | ✅ 41/41 |
+
+Vitest por archivo:
+- `ChessGame.test.ts` — 14 (reglas: enroque, al paso, promoción, jaque, mate, ahogado, material, PGN, undo, FEN)
+- `clock.test.ts` — 7 (cuenta atrás, incremento, bandera, pausa, formato)
+- `geometry.test.ts` — 4 (orientación, color de casilla, parser FEN)
+- `strength.test.ts` — 8 (clamp/validación, nativo vs controlador, 1327/1873 exactos)
+- `openings.test.ts` — 4 (siciliana, Ruy/Berlín por especificidad, peón dama)
+- `mockEngine.test.ts` — 4
+
+### E2E (Playwright, build web + backend simulado)
+
+Navegador: Chromium preinstalado (`/opt/pw-browsers/chromium-1243`).
+
+| Prueba | Resultado |
+|--------|-----------|
+| la app carga y muestra la configuración de Juego | ✅ |
+| el campo numérico de ELO y el slider se sincronizan | ✅ |
+| el ELO exacto no se redondea a los pasos de 50 (1327) | ✅ |
+| iniciar partida, jugar una jugada, el bot responde | ✅ |
+
+`4 passed (2.3s)`. Captura de la partida en curso revisada: tablero, piezas
+propias, lista de jugadas y apertura detectada se renderizan correctamente.
+
 ## Hitos siguientes
 Pendientes. Cada uno añadirá su sección con comandos y resultados antes de
 marcarse como completado en `STATUS.md`.

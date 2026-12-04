@@ -21,7 +21,7 @@ La regla es: una versión P0 completa y estable antes de ampliar a P1/P2.
 |------|-----------|--------|
 | 0 | Auditoría del entorno | ✅ Completado |
 | 1 | Fundación: scaffold, design system, navegación, Tauri, SQLite, logging | ✅ Completado |
-| 2 | Tablero y reglas (chess.js), relojes, historial, fin de partida, 2 jugadores | ⏳ En curso |
+| 2 | Tablero y reglas (chess.js), relojes, historial, fin de partida, 2 jugadores | ✅ Completado |
 | 3 | Stockfish: UCI, Engine Manager, partida a máxima fuerza (corte vertical) | ⬜ Pendiente |
 | 4 | Selector de ELO, controlador de fuerza, estilos, calibración | ⬜ Pendiente |
 | 5 | Partidas: presets de tiempo, autosave, biblioteca, PGN, FEN | ⬜ Pendiente |

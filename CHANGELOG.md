@@ -5,6 +5,21 @@ semántico.
 
 ## [Unreleased]
 
+### Added — Hito 2 (Tablero y reglas)
+- `ChessGame`, envoltura tipada sobre chess.js, como única fuente de verdad de
+  las reglas; modelo de reloj con incremento Fischer; geometría del tablero.
+- Juego de piezas SVG propio y cuatro temas de tablero.
+- Componente de tablero con arrastrar y soltar + clic, movimientos legales,
+  resaltados de última jugada y jaque, coordenadas, giro, promoción, flechas y
+  animación por identidad de pieza.
+- Pantalla de Juego completa: configuración (ELO exacto, estilo, color, control
+  de tiempo con presets + personalizado), partida en vivo, relojes, material
+  capturado, lista de movimientos navegable, detección de todos los finales,
+  autoguardado en SQLite, reconocimiento de apertura y modo de dos jugadores.
+- Selector de ELO sincronizado (slider + campo numérico exacto) y controlador
+  de fuerza (mapeo ELO→parámetros).
+- Pruebas E2E de la configuración y la partida (Playwright).
+
 ### Added — Hito 1 (Fundación)
 - Scaffold del proyecto: Vite + React 18 + TypeScript estricto + Tailwind.
 - Design system con tokens de color (temas claro/oscuro) y componentes
