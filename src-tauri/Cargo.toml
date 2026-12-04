@@ -38,6 +38,10 @@ sha2 = "0.10"
 uuid = { version = "1", features = ["v4"] }
 directories = "5"
 
+# Rules engine used ONLY by the offline `calibrate` binary (game legality and
+# termination in headless self-play). The app's rules stay in chess.js.
+shakmaty = "0.27"
+
 [features]
 # this feature is used for production builds or when a dev server is not specified, DO NOT REMOVE!!
 custom-protocol = ["tauri/custom-protocol"]

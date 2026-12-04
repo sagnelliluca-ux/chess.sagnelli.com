@@ -128,6 +128,42 @@ transporta los parámetros del controlador; `gameStore` toma el rango de ELO del
 `EngineInfo` real. La ruta de navegador (motor de reserva) permanece intacta y
 cubierta por los E2E.
 
+## Hito 4 — ELO, estilos y calibración
+
+### Frontend
+
+| Comando | Resultado |
+|---------|-----------|
+| `npm run typecheck` | ✅ 0 errores |
+| `npm run lint` | ✅ 0/0 |
+| `npm run test` | ✅ 52/52 |
+
+Vitest nuevos (`styleSelect.test.ts`, 11):
+- EP: 0 cp→0.5, monotonía, mate→1/0
+- `styleMultiplier`: balanceado=1; agresivo premia capturas; posicional premia centro/desarrollo; defensivo premia enroque y penaliza paseo del rey; jugada ilegal→1 sin excepción
+- `selectWithStyle`: **nunca** elige fuera del presupuesto de EP (cota de seguridad, 100 semillas); agresivo elige la captura en presupuesto más que el equilibrado (300 semillas); determinismo por semilla; sin candidatos→null
+
+### Rust (binario de calibración)
+
+| Comando | Resultado |
+|---------|-----------|
+| `cargo build --bin calibrate` | ✅ compila |
+| `cargo test` | ✅ 26/26 (sin cambios, con la nueva dependencia `shakmaty`) |
+| `cargo check --all-targets` | ✅ 0 warnings |
+
+Ejecución de extremo a extremo (muestra pequeña de humo):
+```
+./target/debug/calibrate --target 900 --anchors 1600 --games 2 --max-plies 60 --movetime 80 --db <tmp>
+→ game 1 vs 1600 (target white): 0.5
+→ game 2 vs 1600 (target black): 0.5
+→ target 900 → estimated 1600 ELO (95% CI 802..2398), score 0.50 over 2 games
+→ wrote calibration row to <tmp>
+```
+Fila escrita en `elo_calibrations`: `(900, 'Stockfish 16', 2, 0.5, 1600, 802, 2398,
+'muestra pequeña (2 partidas); estimación orientativa, no concluyente')`. Con 2
+partidas el IC es amplísimo a propósito: una calibración concluyente requiere
+cientos de partidas (ejecución larga, offline/CI).
+
 ## Hitos siguientes
 Pendientes. Cada uno añadirá su sección con comandos y resultados antes de
 marcarse como completado en `STATUS.md`.

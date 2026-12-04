@@ -1,4 +1,4 @@
-import type { SearchLimits } from '@/types';
+import type { BotStyle, SearchLimits } from '@/types';
 
 export const ELO_MIN = 100;
 export const ELO_MAX = 3200;
@@ -22,6 +22,11 @@ export interface StrengthPlan {
     /** Number of candidate moves to request (MultiPV). */
     candidates: number;
   };
+  /**
+   * Max EP a *style* nudge may cost among the engine's candidates (0 for the
+   * balanced style = no nudge). Applied frontend-side by `selectWithStyle`.
+   */
+  styleEpsilon: number;
 }
 
 export function clampElo(elo: number): number {
@@ -46,7 +51,7 @@ export function isValidElo(elo: number): boolean {
  */
 export function resolveStrength(
   targetEloRaw: number,
-  _style: string,
+  style: BotStyle,
   uciEloMin: number | null,
   uciEloMax: number | null,
 ): StrengthPlan {
@@ -57,42 +62,51 @@ export function resolveStrength(
   // Movetime grows with strength so weak bots also move a little faster.
   const movetimeMs = Math.round(120 + ((targetElo - ELO_MIN) / (ELO_MAX - ELO_MIN)) * 700);
 
+  // A style may nudge within a small EP budget; balanced never nudges.
+  const styleEpsilon = style === 'balanced' ? 0 : 0.05;
+
+  let plan: StrengthPlan;
   if (inNative) {
-    return {
+    plan = {
       targetElo,
       uciElo: targetElo,
       useNativeLimit: true,
       limits: { movetimeMs, multipv: 1 },
       controller: { temperature: 0.1, maxEpLoss: 0, candidates: 1 },
+      styleEpsilon,
     };
-  }
-
-  // Custom controller (sub-native, or when no native info / fallback engine).
-  const aboveCeiling = hasNative && targetElo > uciEloMax!;
-  if (aboveCeiling) {
-    return {
+  } else if (hasNative && targetElo > uciEloMax!) {
+    // Above the native ceiling: effectively full strength.
+    plan = {
       targetElo,
       uciElo: null,
       useNativeLimit: false,
       limits: { movetimeMs: Math.max(movetimeMs, 800), multipv: 1 },
       controller: { temperature: 0.05, maxEpLoss: 0, candidates: 1 },
+      styleEpsilon,
+    };
+  } else {
+    // Sub-native (e.g. 100..1319): deliberately weaker, coherent selection.
+    // Temperature and allowed loss fall as ELO rises toward the floor.
+    const floor = uciEloMin ?? 1320;
+    const t = Math.max(0, Math.min(1, (floor - targetElo) / (floor - ELO_MIN)));
+    const temperature = 0.15 + t * 1.2; // 0.15 .. 1.35
+    const maxEpLoss = 0.02 + t * 0.22; // 0.02 .. 0.24
+    const candidates = 6;
+    const depth = targetElo < 500 ? 4 : targetElo < 900 ? 6 : 8;
+    plan = {
+      targetElo,
+      uciElo: null,
+      useNativeLimit: false,
+      limits: { depth, multipv: candidates, movetimeMs },
+      controller: { temperature, maxEpLoss, candidates },
+      styleEpsilon,
     };
   }
 
-  // Sub-native (e.g. 100..1319): deliberately weaker, coherent selection.
-  // Temperature and allowed loss fall as ELO rises toward the floor.
-  const floor = uciEloMin ?? 1320;
-  const t = Math.max(0, Math.min(1, (floor - targetElo) / (floor - ELO_MIN)));
-  const temperature = 0.15 + t * 1.2; // 0.15 .. 1.35
-  const maxEpLoss = 0.02 + t * 0.22; // 0.02 .. 0.24
-  const candidates = 6;
-  const depth = targetElo < 500 ? 4 : targetElo < 900 ? 6 : 8;
-
-  return {
-    targetElo,
-    uciElo: null,
-    useNativeLimit: false,
-    limits: { depth, multipv: candidates, movetimeMs },
-    controller: { temperature, maxEpLoss, candidates },
-  };
+  // When a style is active we need several real candidates to choose among.
+  if (styleEpsilon > 0) {
+    plan.limits = { ...plan.limits, multipv: Math.max(plan.limits.multipv ?? 1, 5) };
+  }
+  return plan;
 }

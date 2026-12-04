@@ -7,7 +7,7 @@ Estado honesto por funcionalidad. Categorías:
 - **Pendiente** — no empezado.
 - **Bloqueado** — no se puede completar en este entorno (se indica la razón).
 
-_Última actualización: Hito 3._
+_Última actualización: Hito 4._
 
 ## Hito 0 — Auditoría del entorno · Implementado y probado
 - SO Ubuntu 24.04 x86_64, 4 CPU, 15 GiB RAM.
@@ -50,7 +50,16 @@ _Última actualización: Hito 3._
 - **Probado (integración con Stockfish 16 real en `/usr/games/stockfish`)**: 5 tests Rust — handshake reporta identidad y rango `1320–3190`, SHA-256 de 64 hex; jugada con ELO nativo; jugada con controlador propio sub-nativo con líneas MultiPV; reproducibilidad por semilla con motor en frío; análisis que transmite `info` y devuelve líneas. Los tests se **saltan con aviso** si Stockfish no está instalado, para no bloquear CI.
 - **Corte vertical verificado**: abrir app → tablero → mover → el motor responde → partida guardada (E2E 4/4 con el motor de reserva en navegador; la ruta de Stockfish real está cubierta por los tests de integración Rust).
 
-## Hito 4 — ELO · Pendiente
+## Hito 4 — ELO, estilos y calibración · Implementado y probado
+- **Selector de ELO** (slider con marcas cada 50 + campo numérico exacto, cualquier entero 100–3200 sin redondeo) y **bandas de nivel** orientativas: implementados y probados desde el Hito 2.
+- **Controlador de fuerza** nativo (`UCI_Elo` acotado al rango anunciado) vs. propio sub-nativo (softmax con semilla sobre pérdida de EP): implementado y probado en los Hitos 2–3 (TS y Rust).
+- **Estilos de juego** ahora **afectan la jugada elegida**, no solo la etiqueta. La fuerza decide la jugada por defecto; un estilo no equilibrado **reordena entre los candidatos reales del motor** dentro de un presupuesto de pérdida de EP (`styleEpsilon`, 0.05), de modo que nunca hace al bot más fuerte ni jugar un disparate:
+  - agresivo favorece capturas/jaques; defensivo favorece enroque y penaliza paseos del rey; posicional favorece centro y desarrollo.
+  - La semántica de cada jugada (captura/jaque/centro/desarrollo/seguridad del rey) la aporta **chess.js** (única fuente de verdad); la selección vive en `domain/engine/styleSelect.ts` (puro y determinista por `(fen, líneas, estilo, semilla)`).
+  - Cuando hay estilo activo, `resolveStrength` pide MultiPV ≥ 5 para tener candidatos reales entre los que elegir.
+  - **Probado**: 11 tests Vitest (multiplicadores por estilo, cota de seguridad de EP nunca superada, agresivo captura más que equilibrado, determinismo por semilla, jugada ilegal no rompe, sin candidatos→null; + modelo EP cp→puntos).
+- **Binario de calibración** (`cargo run --bin calibrate`): arnés real que juega partidas automáticas entre el controlador propio (objetivo) y anclas de `UCI_Elo` nativo, alternando color y con aperturas variadas, estima el ELO efectivo con un IC del 95% (aprox. logística) y **escribe en la tabla `elo_calibrations`**. Reglas y fin de partida mediante `shakmaty` (solo en este binario offline; la app sigue usando chess.js). **Probado**: compila y ejecutado de extremo a extremo (objetivo 900 vs ancla 1600, 2 partidas) escribiendo una fila con nota honesta de "muestra pequeña". Nota: una calibración con significancia estadística requiere cientos de partidas (ejecución larga, paso offline/CI); el arnés está completo, los números de muestra pequeña se etiquetan como orientativos.
+
 ## Hito 5 — Partidas / PGN / FEN · Pendiente
 ## Hito 6 — Game Review · Pendiente
 ## Hito 7 — Perfil y estadísticas · Pendiente

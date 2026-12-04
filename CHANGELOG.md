@@ -5,6 +5,18 @@ semántico.
 
 ## [Unreleased]
 
+### Added — Hito 4 (ELO, estilos y calibración)
+- Los estilos de juego (agresivo/defensivo/posicional) ahora reordenan entre los
+  candidatos reales del motor dentro de un presupuesto de pérdida de Expected
+  Points, usando chess.js para la semántica de cada jugada; nunca hacen al bot
+  más fuerte ni jugar un disparate. Selección pura y determinista en
+  `domain/engine/styleSelect.ts` (+ modelo EP en `domain/engine/ep.ts`).
+- `resolveStrength` incorpora `styleEpsilon` y pide MultiPV cuando hay estilo.
+- Binario de calibración real (`cargo run --bin calibrate`): partidas ancladas
+  objetivo-vs-`UCI_Elo` nativo con reglas de `shakmaty`, estimación de ELO
+  efectivo con IC del 95% y escritura en la tabla `elo_calibrations`.
+- 11 tests Vitest nuevos para estilos y EP.
+
 ### Added — Hito 3 (Integración de Stockfish por UCI)
 - Parser UCI puro (`option`/`info`/`bestmove`) con tipos tipados, probado con
   9 tests unitarios.

@@ -14,6 +14,7 @@ import {
 import { engineService } from '@/services/engineService';
 import { useEngineStore } from '@/features/engine/engineStore';
 import { resolveStrength } from '@/domain/engine/strength';
+import { selectWithStyle } from '@/domain/engine/styleSelect';
 import { dataService } from '@/services/dataService';
 import type {
   BotConfig,
@@ -299,8 +300,19 @@ async function triggerBotMove(
       seed: seed + game.history().length,
     });
     if (get().phase !== 'playing') return;
-    if (res.bestMove) {
-      const move = game.moveUci(res.bestMove);
+    // Strength decides the default move; a non-balanced style may nudge among
+    // the engine's near-best candidates, bounded by styleEpsilon.
+    let chosen = res.bestMove;
+    if (strength.styleEpsilon > 0 && res.lines.length >= 2) {
+      const styled = selectWithStyle(game.fen(), res.lines, state.bot.style, {
+        maxEpLoss: strength.styleEpsilon,
+        temperature: strength.controller.temperature,
+        seed: seed + game.history().length,
+      });
+      if (styled) chosen = styled;
+    }
+    if (chosen) {
+      const move = game.moveUci(chosen);
       if (move) {
         set({ thinking: false });
         commitMove(move, get, set);
