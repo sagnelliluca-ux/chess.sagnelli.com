@@ -42,7 +42,10 @@ async fn handshake_reports_identity_and_elo_range() {
         info.uci_elo_max.expect("UCI_Elo max"),
     );
     assert!(min < max, "elo range {min}..{max} should be non-empty");
-    assert!(min >= 500 && max <= 4000, "elo range {min}..{max} out of sanity bounds");
+    assert!(
+        min >= 500 && max <= 4000,
+        "elo range {min}..{max} out of sanity bounds"
+    );
     assert!(
         info.sha256.as_ref().map(|s| s.len()) == Some(64),
         "sha256 should be a 64-char hex digest"
@@ -159,7 +162,10 @@ async fn analysis_streams_info_and_returns_lines() {
         )
         .await
         .expect("analyze");
-    assert!(resp.best_move.is_some(), "analysis should return a best move");
+    assert!(
+        resp.best_move.is_some(),
+        "analysis should return a best move"
+    );
     assert!(!resp.lines.is_empty(), "analysis should return pv lines");
     assert!(
         count.load(Ordering::Relaxed) > 0,

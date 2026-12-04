@@ -5,6 +5,14 @@ semántico.
 
 ## [Unreleased]
 
+### Changed — Hito 10 (Control de calidad)
+- Suite completa verde de extremo a extremo: 124 Vitest, 28 cargo (23 lib + 5 de
+  integración con Stockfish real), 12 Playwright E2E.
+- Limpieza estática: ESLint 0/0, clippy 0 warnings (anotado el mapeador UCI que
+  no es FromStr), cargo fmt limpio.
+- Build de producción dividido en chunks (react/charts/chess/app) para eliminar
+  el aviso de tamaño de bundle.
+
 ### Added — Hito 9 (Productización)
 - Copia de seguridad: módulo puro de (de)serialización JSON y exportar/importar
   todos los datos desde Ajustes (perfil, ajustes, partidas, historial de rating

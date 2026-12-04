@@ -32,7 +32,10 @@ enum Config {
     /// Native engine weakening.
     Native { elo: i64 },
     /// Custom sub-native controller.
-    Controller { params: ControllerParams, depth: i64 },
+    Controller {
+        params: ControllerParams,
+        depth: i64,
+    },
 }
 
 /// Varied opening positions so games are not all identical.
@@ -362,9 +365,7 @@ async fn main() -> anyhow::Result<()> {
     // Persist, unless the sample is too small to be meaningful (still recorded,
     // but the note says so).
     let note = if total_games < 20 {
-        format!(
-            "muestra pequeña ({total_games} partidas); estimación orientativa, no concluyente"
-        )
+        format!("muestra pequeña ({total_games} partidas); estimación orientativa, no concluyente")
     } else {
         format!("{total_games} partidas vs anclas {:?}", args.anchors)
     };

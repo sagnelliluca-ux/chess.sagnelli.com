@@ -7,7 +7,7 @@ Estado honesto por funcionalidad. Categorías:
 - **Pendiente** — no empezado.
 - **Bloqueado** — no se puede completar en este entorno (se indica la razón).
 
-_Última actualización: Hito 9._
+_Última actualización: Hito 10._
 
 ## Hito 0 — Auditoría del entorno · Implementado y probado
 - SO Ubuntu 24.04 x86_64, 4 CPU, 15 GiB RAM.
@@ -107,7 +107,15 @@ _Última actualización: Hito 9._
 - **Offline**: **probado E2E** que, tras cargar la app, **corta la red** (`context.setOffline(true)`) y aun así inicia una partida, juega una jugada legal, recibe respuesta del motor de reserva y navega entre secciones; demuestra que no hay dependencia de red en tiempo de ejecución. La copia de seguridad se prueba E2E exportando un JSON desde Ajustes.
 - **Probado**: 124/124 Vitest (5 de copia nuevos), 12/12 E2E (offline + backup nuevos), typecheck y lint limpios, `tauri.conf.json` validado como JSON.
 - **Bloqueado / pendiente del usuario**: la **construcción del instalador** (`.exe` NSIS / `.msi`) y la **prueba de instalación limpia en Windows** no se pueden hacer en este contenedor Linux; se realizan en CI (`windows-latest`, Hito 11) y el recorrido en un Windows sin herramientas de desarrollo lo hace el usuario con `docs/TESTING.md`. Hasta entonces el instalador se declara **implementado, no verificado en Windows real**. Hay un **único juego de piezas original** ("sagnelli"); la personalización de piezas se limita a ese set y a los 4 temas de tablero.
-## Hito 10 — QA · Pendiente
+## Hito 10 — Control de calidad · Implementado y probado
+- **Suite completa ejecutada de extremo a extremo** en este contenedor (Linux, con Stockfish 16 real en `/usr/games/stockfish`):
+  - **Vitest** (dominio puro): **124/124** en 16 archivos — reglas (chess.js), perspectiva, Expected Points, clasificación, precisión, SEE, FEN/PGN, selector de ELO y controlador de fuerza, estilos, Glicko-2 (incl. ejemplo canónico del paper), agregador de estadísticas, entrenamiento (programador SRS, generación, selección) y copia de seguridad.
+  - **cargo test** (Rust): **28/28** — 23 de biblioteca (parser UCI, controlador de fuerza, migraciones/CRUD/cascada, persistencia de review y de ejercicios) + **5 de integración con Stockfish real** (handshake con rango de ELO 1320–3190, jugada nativa, jugada del controlador sub-nativo, reproducibilidad por semilla, streaming de análisis).
+  - **Playwright E2E**: **12/12** sobre el build web con backend mock — Juego (carga, sincronía ELO, exactitud sin redondeo, jugar + respuesta del bot), Biblioteca (vacío, import/ver PGN), Game Review de extremo a extremo, Análisis en vivo, Estadísticas, Entrenamiento, copia de seguridad y **offline**.
+- **Calidad estática**: `tsc --noEmit` sin errores; **ESLint 0/0** (sin warnings); **cargo clippy --all-targets 0 warnings** (se anotó el único aviso legítimo, un mapeador UCI infalible que no es `FromStr`); **cargo fmt --check** limpio.
+- **Build de producción** del frontend correcto y **dividido en chunks** (react / charts / chess / app) para eliminar el aviso de tamaño; el mayor queda por debajo de 500 kB.
+- La estrategia por capas y los comandos están en `docs/TESTING.md`; la evidencia ejecutada, por hito, en `TEST_REPORT.md`.
+- **No ejecutable aquí** (se delega a CI/usuario): construcción del instalador Windows y recorrido de instalación limpia; descarga real de Stockfish (proxy bloquea las releases de GitHub). El humo con `tauri-driver`/xvfb del binario real en Linux queda como refinamiento (los tests de integración Rust ya cubren la ruta de Stockfish real).
 ## Hito 11 — GitHub y entrega · Parcial
 - Repositorio privado `sagnelliluca-ux/chess.sagnelli.com`: ver sección de entrega.
 - CI/CD e instalador de Windows: pendientes.

@@ -38,5 +38,15 @@ export default defineConfig(() => ({
     minify: (process.env.TAURI_ENV_DEBUG ? false : 'esbuild') as 'esbuild' | false,
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
     outDir: 'dist',
+    rollupOptions: {
+      output: {
+        // Split heavy, rarely-changing vendors so the main chunk stays lean.
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          charts: ['recharts'],
+          chess: ['chess.js'],
+        },
+      },
+    },
   },
 }));

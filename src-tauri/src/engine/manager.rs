@@ -49,7 +49,11 @@ impl EngineManager {
     pub fn discover(resource_dir: Option<PathBuf>) -> AppResult<Self> {
         let path = find_stockfish(resource_dir.as_deref())?;
         let sha256 = sha256_file(&path)?;
-        tracing::info!("engine located at {} (sha256 {})", path.display(), &sha256[..16]);
+        tracing::info!(
+            "engine located at {} (sha256 {})",
+            path.display(),
+            &sha256[..16]
+        );
         Ok(EngineManager {
             path,
             sha256,
@@ -65,11 +69,8 @@ impl EngineManager {
 
     /// Spawn a fresh engine with the given resource options.
     async fn spawn_configured(&self, threads: i64, hash_mb: i64) -> AppResult<Arc<EngineProcess>> {
-        let engine = EngineProcess::spawn(
-            &self.path.to_string_lossy(),
-            Some(self.sha256.clone()),
-        )
-        .await?;
+        let engine =
+            EngineProcess::spawn(&self.path.to_string_lossy(), Some(self.sha256.clone())).await?;
         engine.set_option("Threads", &threads.to_string()).await?;
         engine.set_option("Hash", &hash_mb.to_string()).await?;
         if engine.info.supports_wdl {
@@ -107,7 +108,10 @@ impl EngineManager {
         };
         if !alive {
             let budget = self.budget.lock().await.clone();
-            *slot = Some(self.spawn_configured(budget.threads, budget.hash_mb).await?);
+            *slot = Some(
+                self.spawn_configured(budget.threads, budget.hash_mb)
+                    .await?,
+            );
         }
         Ok(slot.as_ref().unwrap().clone())
     }
@@ -125,7 +129,10 @@ impl EngineManager {
 
         let controller_mode = !req.use_native_limit;
         let multipv = if controller_mode {
-            req.controller.as_ref().map(|c| c.candidates.clamp(1, 8)).unwrap_or(4) as i64
+            req.controller
+                .as_ref()
+                .map(|c| c.candidates.clamp(1, 8))
+                .unwrap_or(4) as i64
         } else {
             1
         };
@@ -133,9 +140,9 @@ impl EngineManager {
         if controller_mode {
             engine.set_option("UCI_LimitStrength", "false").await?;
         } else {
-            let elo = req.uci_elo.ok_or_else(|| {
-                AppError::Invalid("native limit requested without uciElo".into())
-            })?;
+            let elo = req
+                .uci_elo
+                .ok_or_else(|| AppError::Invalid("native limit requested without uciElo".into()))?;
             let elo = clamp_native(&engine.info, elo);
             engine.set_option("UCI_LimitStrength", "true").await?;
             engine.set_option("UCI_Elo", &elo.to_string()).await?;
@@ -151,7 +158,9 @@ impl EngineManager {
             multipv: Some(multipv),
         };
         let deadline = deadline_for(&limits, Duration::from_secs(15));
-        let outcome = engine.search(&limits, deadline, |_info: &InfoLine| {}).await?;
+        let outcome = engine
+            .search(&limits, deadline, |_info: &InfoLine| {})
+            .await?;
 
         let (best_move, mode) = if controller_mode {
             let cfg = req.controller.as_ref().ok_or_else(|| {
@@ -253,7 +262,10 @@ fn deadline_for(limits: &GoLimits, default: Duration) -> Duration {
 /// Find the eval reported for the chosen move (or fall back to line 1).
 fn score_of(lines: &[PvLine], mv: Option<&str>) -> (Option<i64>, Option<i64>) {
     if let Some(mv) = mv {
-        if let Some(line) = lines.iter().find(|l| l.pv.first().map(|s| s.as_str()) == Some(mv)) {
+        if let Some(line) = lines
+            .iter()
+            .find(|l| l.pv.first().map(|s| s.as_str()) == Some(mv))
+        {
             return (line.score_cp, line.mate_in);
         }
     }

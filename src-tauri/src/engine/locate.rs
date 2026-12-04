@@ -65,7 +65,11 @@ pub fn find_stockfish(resource_dir: Option<&Path>) -> AppResult<PathBuf> {
     }
     // Last resort: search PATH for `stockfish`.
     if let Ok(path) = std::env::var("PATH") {
-        let exe = if cfg!(windows) { "stockfish.exe" } else { "stockfish" };
+        let exe = if cfg!(windows) {
+            "stockfish.exe"
+        } else {
+            "stockfish"
+        };
         for dir in std::env::split_paths(&path) {
             let candidate = dir.join(exe);
             if candidate.is_file() {

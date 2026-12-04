@@ -44,7 +44,7 @@ pub fn run() {
             tracing::info!("opening database at {}", path.display());
             let db = Db::open(&path).map_err(|e| {
                 tracing::error!("failed to open database: {e:?}");
-                std::io::Error::new(std::io::ErrorKind::Other, format!("{e:?}"))
+                std::io::Error::other(format!("{e:?}"))
             })?;
             let resource_dir = app.path().resource_dir().ok();
             app.manage(AppState::new(db, resource_dir));

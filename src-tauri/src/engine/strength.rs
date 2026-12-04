@@ -138,7 +138,10 @@ mod tests {
         };
         // Only the best line fits the budget regardless of seed.
         for seed in 0..50 {
-            let p = ControllerParams { seed, ..params.clone() };
+            let p = ControllerParams {
+                seed,
+                ..params.clone()
+            };
             assert_eq!(select_candidate(&lines, &p).as_deref(), Some("e2e4"));
         }
     }
@@ -158,7 +161,10 @@ mod tests {
         };
         let mut seen_non_best = false;
         for seed in 0..200 {
-            let p = ControllerParams { seed, ..params.clone() };
+            let p = ControllerParams {
+                seed,
+                ..params.clone()
+            };
             if select_candidate(&lines, &p).as_deref() != Some("e2e4") {
                 seen_non_best = true;
                 break;

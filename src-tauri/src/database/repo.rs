@@ -180,7 +180,7 @@ pub fn list_games(db: &Db) -> AppResult<Vec<GameSummary>> {
          ORDER BY g.created_at DESC",
     )?;
     let rows = stmt
-        .query_map([], |r| summary_from_row(r))?
+        .query_map([], summary_from_row)?
         .collect::<Result<Vec<_>, _>>()?;
     Ok(rows)
 }
@@ -482,7 +482,12 @@ pub fn save_review(db: &Db, input: &SaveReviewInput) -> AppResult<StoredReview> 
     tx.execute(
         "UPDATE games SET reviewed = 1, accuracy_white = ?1, accuracy_black = ?2, updated_at = ?3
          WHERE id = ?4",
-        params![input.accuracy_white, input.accuracy_black, now, input.game_id],
+        params![
+            input.accuracy_white,
+            input.accuracy_black,
+            now,
+            input.game_id
+        ],
     )?;
 
     tx.commit()?;
@@ -525,11 +530,14 @@ fn read_review_run(db: &Db, game_id: i64, run_id: i64) -> AppResult<Option<Store
     let moves = stmt
         .query_map(params![game_id, run_id], |r| {
             let pv_json: Option<String> = r.get(12)?;
-            let pv: Vec<String> =
-                pv_json.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+            let pv: Vec<String> = pv_json
+                .and_then(|s| serde_json::from_str(&s).ok())
+                .unwrap_or_default();
             Ok(StoredReviewMove {
                 ply: r.get(0)?,
-                color: r.get::<_, Option<String>>(1)?.unwrap_or_else(|| "white".into()),
+                color: r
+                    .get::<_, Option<String>>(1)?
+                    .unwrap_or_else(|| "white".into()),
                 san: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
                 uci: r.get::<_, Option<String>>(3)?.unwrap_or_default(),
                 fen_before: r.get::<_, Option<String>>(4)?.unwrap_or_default(),
@@ -672,7 +680,7 @@ pub fn list_exercises(db: &Db) -> AppResult<Vec<TrainingExercise>> {
          ORDER BY (due_at IS NULL) DESC, due_at ASC, id ASC",
     )?;
     let rows = stmt
-        .query_map([], |r| exercise_from_row(r))?
+        .query_map([], exercise_from_row)?
         .collect::<Result<Vec<_>, _>>()?;
     Ok(rows)
 }
@@ -724,7 +732,7 @@ pub fn record_attempt(db: &Db, input: &RecordAttemptInput) -> AppResult<Training
                 solution_json, theme, difficulty, favorite, due_at, ease, interval_days, reps
          FROM training_exercises WHERE id = ?1",
         params![input.exercise_id],
-        |r| exercise_from_row(r),
+        exercise_from_row,
     )
     .optional()?
     .ok_or_else(|| AppError::NotFound(format!("exercise {}", input.exercise_id)))

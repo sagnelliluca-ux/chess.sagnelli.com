@@ -14,6 +14,9 @@ pub enum OptionKind {
 }
 
 impl OptionKind {
+    // Infallible UCI-token mapper (unknown kinds fall back to String); this is
+    // deliberately not the fallible `std::str::FromStr`.
+    #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Self {
         match s {
             "check" => OptionKind::Check,

@@ -313,6 +313,40 @@ No ejecutable en este contenedor (Linux; se hace en CI `windows-latest` / usuari
 - descarga real de Stockfish (`scripts/fetch-stockfish.mjs`): el proxy de red bloquea
   las releases de GitHub, por lo que solo se verificó la sintaxis del script aquí.
 
+## Hito 10 — Control de calidad (suite completa)
+
+Ejecución consolidada en el contenedor Linux con Stockfish 16 real
+(`/usr/games/stockfish`).
+
+| Comando | Resultado |
+|---------|-----------|
+| `npm run typecheck` | ✅ 0 errores |
+| `npm run lint` (eslint --max-warnings 0) | ✅ 0/0 |
+| `npm run test` (Vitest) | ✅ 124/124 (16 archivos) |
+| `cd src-tauri && cargo test` | ✅ 28/28 (23 lib + 5 integración con Stockfish real) |
+| `cargo clippy --all-targets` | ✅ 0 warnings |
+| `cargo fmt --check` | ✅ limpio |
+| `npm run build` | ✅ build OK, dividido en chunks (mayor < 500 kB) |
+| `PW_CHROMIUM_PATH=… npm run e2e` | ✅ 12/12 |
+
+Detalle de integración Rust con Stockfish real (5):
+- handshake reporta identidad y rango de `UCI_Elo` 1320–3190 + SHA-256;
+- jugada con ELO nativo; jugada con el controlador sub-nativo (MultiPV);
+- reproducibilidad por semilla (motor en frío); análisis que transmite `info`.
+
+E2E (12): `play` (4), `library` (2), `review` (2), `statistics` (1),
+`training` (1), `backup` (1), `offline` (1).
+
+Limpiezas de este hito: se anotó el único aviso de clippy (mapeador UCI
+`OptionKind::from_str`, infalible, no es `std::str::FromStr`); `cargo fmt`
+aplicado; `vite.config.ts` divide los vendors (react/charts/chess) para eliminar
+el aviso de tamaño de bundle.
+
+No ejecutable aquí (CI/usuario): construcción del instalador Windows e
+instalación limpia; descarga real de Stockfish (proxy bloquea releases de
+GitHub). Smoke con `tauri-driver`/xvfb del binario real: refinamiento; la ruta de
+Stockfish real ya está cubierta por los tests de integración Rust.
+
 ## Hitos siguientes
-Pendientes. Cada uno añadirá su sección con comandos y resultados antes de
-marcarse como completado en `STATUS.md`.
+Pendiente el Hito 11 (CI/CD y entrega). Añadirá su sección con comandos y
+resultados.

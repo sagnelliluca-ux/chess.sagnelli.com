@@ -166,8 +166,8 @@ mod tests {
 
     #[test]
     fn parses_spin_option_with_range() {
-        let o = parse_option("option name UCI_Elo type spin default 1320 min 1320 max 3190")
-            .unwrap();
+        let o =
+            parse_option("option name UCI_Elo type spin default 1320 min 1320 max 3190").unwrap();
         assert_eq!(o.name, "UCI_Elo");
         assert_eq!(o.kind, OptionKind::Spin);
         assert_eq!(o.default.as_deref(), Some("1320"));
@@ -184,9 +184,10 @@ mod tests {
 
     #[test]
     fn parses_combo_option_with_vars() {
-        let o =
-            parse_option("option name Style type combo default Normal var Solid var Normal var Risky")
-                .unwrap();
+        let o = parse_option(
+            "option name Style type combo default Normal var Solid var Normal var Risky",
+        )
+        .unwrap();
         assert_eq!(o.kind, OptionKind::Combo);
         assert_eq!(o.var, vec!["Solid", "Normal", "Risky"]);
     }
@@ -213,8 +214,7 @@ mod tests {
 
     #[test]
     fn parses_info_with_mate_and_wdl() {
-        let info =
-            parse_info("info depth 15 score mate 3 wdl 1000 0 0 pv d1h5 e8e7").unwrap();
+        let info = parse_info("info depth 15 score mate 3 wdl 1000 0 0 pv d1h5 e8e7").unwrap();
         assert_eq!(info.mate_in, Some(3));
         assert_eq!(info.wdl, Some([1000, 0, 0]));
         assert_eq!(info.pv, vec!["d1h5", "e8e7"]);

@@ -173,7 +173,8 @@ impl EngineProcess {
     }
 
     pub async fn set_option(&self, name: &str, value: &str) -> AppResult<()> {
-        self.send(&format!("setoption name {name} value {value}")).await
+        self.send(&format!("setoption name {name} value {value}"))
+            .await
     }
 
     pub async fn new_game(&self) -> AppResult<()> {
@@ -226,7 +227,9 @@ impl EngineProcess {
                     if line.starts_with("info ") {
                         if let Some(info) = uci::parse_info(line) {
                             on_info(&info);
-                            if !info.pv.is_empty() || info.score_cp.is_some() || info.mate_in.is_some()
+                            if !info.pv.is_empty()
+                                || info.score_cp.is_some()
+                                || info.mate_in.is_some()
                             {
                                 let pv = PvLine::from_info(&info);
                                 by_pv.insert(pv.multipv, pv);
