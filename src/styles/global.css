@@ -1,4 +1,5 @@
 @import './tokens.css';
+@import './board.css';
 
 @tailwind base;
 @tailwind components;

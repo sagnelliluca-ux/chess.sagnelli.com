@@ -1,0 +1,37 @@
+/* Board themes. Each sets the light/dark square colors plus highlight tints. */
+
+.board-emerald {
+  --sq-light: #e9e7d8;
+  --sq-dark: #6a8c74;
+  --hl-last: rgba(236, 206, 72, 0.32);
+  --hl-sel: rgba(32, 196, 162, 0.28);
+  --coord: #33413a;
+}
+
+.board-classic {
+  --sq-light: #eeeed2;
+  --sq-dark: #769656;
+  --hl-last: rgba(246, 246, 105, 0.45);
+  --hl-sel: rgba(255, 255, 0, 0.28);
+  --coord: #3a4a2f;
+}
+
+.board-slate {
+  --sq-light: #d7dde3;
+  --sq-dark: #607089;
+  --hl-last: rgba(120, 160, 236, 0.35);
+  --hl-sel: rgba(92, 158, 236, 0.3);
+  --coord: #2f3a4a;
+}
+
+.board-walnut {
+  --sq-light: #e8d6bd;
+  --sq-dark: #9a6b43;
+  --hl-last: rgba(236, 196, 120, 0.4);
+  --hl-sel: rgba(200, 140, 60, 0.3);
+  --coord: #4a3524;
+}
+
+/* The light-square coordinate label needs the dark coord color; dark squares
+   invert it for contrast. We set a single readable coord color per theme above;
+   labels sit on the board edge and stay legible. */
