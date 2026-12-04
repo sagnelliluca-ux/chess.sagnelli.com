@@ -5,6 +5,21 @@ semántico.
 
 ## [Unreleased]
 
+### Added — Hito 8 (Entrenamiento)
+- Generador de ejercicios a partir de errores reales del jugador en partidas
+  analizadas (solución = PV del motor); tema derivado con chess.js/SEE
+  (mate/táctica/jaque/final/posicional) y dificultad heurística.
+- Programador de repetición espaciada (derivado de SM-2) y selector adaptativo
+  offline (pendientes + temas débiles + favoritos). Módulos puros y probados.
+- Persistencia en training_exercises + training_attempts: save_exercises (con
+  deduplicación), list_exercises, set_exercise_favorite, record_attempt
+  (Rust + mock del navegador).
+- Página de Entrenamiento: generar, resolver en el tablero, pistas en dos
+  niveles, revelar solución, favorito y autovaloración que programa la siguiente
+  aparición, con avance automático y contador de pendientes.
+- 14 tests Vitest de dominio, 1 test Rust de persistencia y 1 E2E del flujo de
+  entrenamiento.
+
 ### Added — Hito 7 (Perfil y estadísticas)
 - Rating Glicko-2 propio (implementación completa del paper de Glickman, escala
   interna y solucionador de volatilidad), documentado como rating interno de la

@@ -6,15 +6,17 @@
 import type {
   AppSettings,
   Color,
+  ExerciseDraft,
   GameRecord,
   GameSummary,
   ProfileStats,
   RatingHistoryPoint,
   StoredReview,
   StoredReviewMove,
+  TrainingExercise,
   UserProfile,
 } from '@/types';
-import type { SaveReviewInput } from '../dataService';
+import type { RecordAttemptInput, SaveReviewInput } from '../dataService';
 
 const KEY = 'chess-sagnelli-mockdb-v1';
 
@@ -24,7 +26,9 @@ interface DbShape {
   games: GameRecord[];
   ratingHistory: RatingHistoryPoint[];
   reviews: Record<number, StoredReview>;
+  exercises: TrainingExercise[];
   nextGameId: number;
+  nextExerciseId: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -64,7 +68,9 @@ function defaultDb(): DbShape {
     games: [],
     ratingHistory: [{ at: now, rating: 1200, ratingDeviation: 350 }],
     reviews: {},
+    exercises: [],
     nextGameId: 1,
+    nextExerciseId: 1,
   };
 }
 
@@ -229,6 +235,59 @@ export const mockDb = {
   },
   listReviews(): StoredReview[] {
     return Object.values(read().reviews);
+  },
+  saveExercises(drafts: ExerciseDraft[]): number {
+    const db = read();
+    const existing = new Set(db.exercises.map((e) => `${e.fen}|${e.bestMoveUci}`));
+    let inserted = 0;
+    const now = new Date().toISOString();
+    for (const d of drafts) {
+      const key = `${d.fen}|${d.bestMoveUci}`;
+      if (existing.has(key)) continue;
+      existing.add(key);
+      db.exercises.push({
+        id: db.nextExerciseId++,
+        createdAt: now,
+        sourceGameId: d.sourceGameId,
+        sourcePly: d.sourcePly,
+        fen: d.fen,
+        sideToMove: d.sideToMove,
+        bestMoveUci: d.bestMoveUci,
+        solution: d.solution,
+        theme: d.theme,
+        difficulty: d.difficulty,
+        favorite: false,
+        dueAt: null,
+        ease: 2.5,
+        intervalDays: 0,
+        reps: 0,
+      });
+      inserted += 1;
+    }
+    write(db);
+    return inserted;
+  },
+  listExercises(): TrainingExercise[] {
+    return read().exercises.slice();
+  },
+  setExerciseFavorite(id: number, favorite: boolean): void {
+    const db = read();
+    const e = db.exercises.find((x) => x.id === id);
+    if (e) {
+      e.favorite = favorite;
+      write(db);
+    }
+  },
+  recordAttempt(input: RecordAttemptInput): TrainingExercise {
+    const db = read();
+    const e = db.exercises.find((x) => x.id === input.exerciseId);
+    if (!e) throw new Error(`exercise ${input.exerciseId} not found`);
+    e.ease = input.ease;
+    e.intervalDays = input.intervalDays;
+    e.reps = input.reps;
+    e.dueAt = input.dueAt;
+    write(db);
+    return e;
   },
   reset(): void {
     write(defaultDb());

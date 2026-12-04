@@ -7,13 +7,28 @@ import { invoke } from './ipc';
 import { mockDb } from './mock/mockDb';
 import type {
   AppSettings,
+  ExerciseDraft,
   GameRecord,
   GameSummary,
   ProfileStats,
   RatingHistoryPoint,
   StoredReview,
+  TrainingExercise,
   UserProfile,
 } from '@/types';
+
+/** Records one training attempt plus the resulting SRS schedule. */
+export interface RecordAttemptInput {
+  exerciseId: number;
+  solved: boolean;
+  moveUci: string | null;
+  timeMs: number | null;
+  hintsUsed: number;
+  ease: number;
+  intervalDays: number;
+  reps: number;
+  dueAt: string | null;
+}
 
 /** Payload to persist a Game Review (mirrors the Rust `SaveReviewInput`). */
 export interface SaveReviewInput {
@@ -89,5 +104,18 @@ export const dataService = {
   },
   async listReviews(): Promise<StoredReview[]> {
     return isTauri() ? invoke('list_reviews') : mockDb.listReviews();
+  },
+  async saveExercises(drafts: ExerciseDraft[]): Promise<number> {
+    return isTauri() ? invoke('save_exercises', { drafts }) : mockDb.saveExercises(drafts);
+  },
+  async listExercises(): Promise<TrainingExercise[]> {
+    return isTauri() ? invoke('list_exercises') : mockDb.listExercises();
+  },
+  async setExerciseFavorite(id: number, favorite: boolean): Promise<void> {
+    if (isTauri()) await invoke('set_exercise_favorite', { id, favorite });
+    else mockDb.setExerciseFavorite(id, favorite);
+  },
+  async recordAttempt(attempt: RecordAttemptInput): Promise<TrainingExercise> {
+    return isTauri() ? invoke('record_attempt', { attempt }) : mockDb.recordAttempt(attempt);
   },
 };

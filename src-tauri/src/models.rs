@@ -206,6 +206,57 @@ pub struct SaveReviewInput {
     pub moves: Vec<SaveReviewMove>,
 }
 
+// ---------- Training ----------
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrainingExercise {
+    pub id: i64,
+    pub created_at: String,
+    pub source_game_id: Option<i64>,
+    pub source_ply: Option<i64>,
+    pub fen: String,
+    pub side_to_move: String,
+    pub best_move_uci: String,
+    pub solution: Vec<String>,
+    pub theme: String,
+    pub difficulty: i64,
+    pub favorite: bool,
+    pub due_at: Option<String>,
+    pub ease: f64,
+    pub interval_days: i64,
+    pub reps: i64,
+}
+
+/// A freshly generated exercise to persist (no id / scheduling yet).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExerciseDraft {
+    pub source_game_id: Option<i64>,
+    pub source_ply: Option<i64>,
+    pub fen: String,
+    pub side_to_move: String,
+    pub best_move_uci: String,
+    pub solution: Vec<String>,
+    pub theme: String,
+    pub difficulty: i64,
+}
+
+/// Records one attempt and the resulting SRS schedule (computed client-side).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecordAttemptInput {
+    pub exercise_id: i64,
+    pub solved: bool,
+    pub move_uci: Option<String>,
+    pub time_ms: Option<i64>,
+    pub hints_used: i64,
+    pub ease: f64,
+    pub interval_days: i64,
+    pub reps: i64,
+    pub due_at: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveReviewMove {

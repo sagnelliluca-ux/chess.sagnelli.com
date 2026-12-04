@@ -594,6 +594,142 @@ pub fn list_reviews(db: &Db) -> AppResult<Vec<StoredReview>> {
     Ok(out)
 }
 
+// ---------- Training ----------
+
+fn exercise_from_row(r: &Row) -> rusqlite::Result<TrainingExercise> {
+    let solution_json: String = r.get("solution_json")?;
+    let solution: Vec<String> = serde_json::from_str(&solution_json).unwrap_or_default();
+    Ok(TrainingExercise {
+        id: r.get("id")?,
+        created_at: r.get("created_at")?,
+        source_game_id: r.get("source_game_id")?,
+        source_ply: r.get("source_ply")?,
+        fen: r.get("fen")?,
+        side_to_move: r.get("side_to_move")?,
+        best_move_uci: r.get("best_move_uci")?,
+        solution,
+        theme: r.get("theme")?,
+        difficulty: r.get("difficulty")?,
+        favorite: r.get::<_, i64>("favorite")? != 0,
+        due_at: r.get("due_at")?,
+        ease: r.get("ease")?,
+        interval_days: r.get("interval_days")?,
+        reps: r.get("reps")?,
+    })
+}
+
+/// Persist freshly generated exercises, skipping positions already stored for
+/// the same source move (so regenerating does not create duplicates). Returns
+/// the number actually inserted.
+pub fn save_exercises(db: &Db, drafts: &[ExerciseDraft]) -> AppResult<i64> {
+    let now = now_iso();
+    let mut conn = db.conn.lock().unwrap();
+    let tx = conn.transaction()?;
+    let mut inserted = 0i64;
+    {
+        let mut exists = tx.prepare(
+            "SELECT 1 FROM training_exercises WHERE fen = ?1 AND best_move_uci = ?2 LIMIT 1",
+        )?;
+        let mut insert = tx.prepare(
+            "INSERT INTO training_exercises
+                (created_at, source_game_id, source_ply, fen, side_to_move, best_move_uci,
+                 solution_json, theme, difficulty, favorite, due_at, ease, interval_days, reps)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,0,NULL,2.5,0,0)",
+        )?;
+        for d in drafts {
+            let dup = exists
+                .query_row(params![d.fen, d.best_move_uci], |_| Ok(()))
+                .optional()?
+                .is_some();
+            if dup {
+                continue;
+            }
+            let solution_json = serde_json::to_string(&d.solution).unwrap_or_else(|_| "[]".into());
+            insert.execute(params![
+                now,
+                d.source_game_id,
+                d.source_ply,
+                d.fen,
+                d.side_to_move,
+                d.best_move_uci,
+                solution_json,
+                d.theme,
+                d.difficulty,
+            ])?;
+            inserted += 1;
+        }
+    }
+    tx.commit()?;
+    Ok(inserted)
+}
+
+pub fn list_exercises(db: &Db) -> AppResult<Vec<TrainingExercise>> {
+    let conn = db.conn.lock().unwrap();
+    let mut stmt = conn.prepare(
+        "SELECT id, created_at, source_game_id, source_ply, fen, side_to_move, best_move_uci,
+                solution_json, theme, difficulty, favorite, due_at, ease, interval_days, reps
+         FROM training_exercises
+         ORDER BY (due_at IS NULL) DESC, due_at ASC, id ASC",
+    )?;
+    let rows = stmt
+        .query_map([], |r| exercise_from_row(r))?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(rows)
+}
+
+pub fn set_exercise_favorite(db: &Db, id: i64, favorite: bool) -> AppResult<()> {
+    let conn = db.conn.lock().unwrap();
+    conn.execute(
+        "UPDATE training_exercises SET favorite = ?1 WHERE id = ?2",
+        params![favorite as i64, id],
+    )?;
+    Ok(())
+}
+
+/// Record an attempt and apply the (client-computed) SRS schedule to the card.
+pub fn record_attempt(db: &Db, input: &RecordAttemptInput) -> AppResult<TrainingExercise> {
+    let now = now_iso();
+    let mut conn = db.conn.lock().unwrap();
+    let tx = conn.transaction()?;
+    tx.execute(
+        "INSERT INTO training_attempts
+            (exercise_id, created_at, solved, move_uci, time_ms, hints_used)
+         VALUES (?1,?2,?3,?4,?5,?6)",
+        params![
+            input.exercise_id,
+            now,
+            input.solved as i64,
+            input.move_uci,
+            input.time_ms,
+            input.hints_used,
+        ],
+    )?;
+    tx.execute(
+        "UPDATE training_exercises
+            SET ease = ?1, interval_days = ?2, reps = ?3, due_at = ?4
+         WHERE id = ?5",
+        params![
+            input.ease,
+            input.interval_days,
+            input.reps,
+            input.due_at,
+            input.exercise_id,
+        ],
+    )?;
+    tx.commit()?;
+    drop(conn);
+    let conn = db.conn.lock().unwrap();
+    conn.query_row(
+        "SELECT id, created_at, source_game_id, source_ply, fen, side_to_move, best_move_uci,
+                solution_json, theme, difficulty, favorite, due_at, ease, interval_days, reps
+         FROM training_exercises WHERE id = ?1",
+        params![input.exercise_id],
+        |r| exercise_from_row(r),
+    )
+    .optional()?
+    .ok_or_else(|| AppError::NotFound(format!("exercise {}", input.exercise_id)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -725,5 +861,57 @@ mod tests {
         let all = list_reviews(&db).unwrap();
         assert_eq!(all.len(), 1);
         assert_eq!(all[0].game_id, saved.id);
+    }
+
+    fn sample_draft() -> ExerciseDraft {
+        ExerciseDraft {
+            source_game_id: None,
+            source_ply: Some(7),
+            fen: "6k1/5ppp/8/8/8/8/8/R6K w - - 0 1".into(),
+            side_to_move: "w".into(),
+            best_move_uci: "a1a8".into(),
+            solution: vec!["a1a8".into()],
+            theme: "mate".into(),
+            difficulty: 1400,
+        }
+    }
+
+    #[test]
+    fn exercises_save_dedupe_and_schedule() {
+        let db = Db::open_in_memory().unwrap();
+        // Saving the same position twice inserts it once.
+        assert_eq!(save_exercises(&db, &[sample_draft()]).unwrap(), 1);
+        assert_eq!(save_exercises(&db, &[sample_draft()]).unwrap(), 0);
+
+        let list = list_exercises(&db).unwrap();
+        assert_eq!(list.len(), 1);
+        let ex = &list[0];
+        assert_eq!(ex.solution, vec!["a1a8"]);
+        assert!(ex.due_at.is_none()); // new card
+        assert_eq!(ex.reps, 0);
+
+        // Favorite toggles.
+        set_exercise_favorite(&db, ex.id, true).unwrap();
+        assert!(list_exercises(&db).unwrap()[0].favorite);
+
+        // Recording an attempt applies the schedule.
+        let updated = record_attempt(
+            &db,
+            &RecordAttemptInput {
+                exercise_id: ex.id,
+                solved: true,
+                move_uci: Some("a1a8".into()),
+                time_ms: Some(4200),
+                hints_used: 0,
+                ease: 2.5,
+                interval_days: 1,
+                reps: 1,
+                due_at: Some("2026-01-02T00:00:00Z".into()),
+            },
+        )
+        .unwrap();
+        assert_eq!(updated.reps, 1);
+        assert_eq!(updated.interval_days, 1);
+        assert_eq!(updated.due_at.as_deref(), Some("2026-01-02T00:00:00Z"));
     }
 }

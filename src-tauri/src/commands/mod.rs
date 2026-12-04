@@ -89,3 +89,26 @@ pub fn get_review(state: State<AppState>, game_id: i64) -> AppResult<Option<Stor
 pub fn list_reviews(state: State<AppState>) -> AppResult<Vec<StoredReview>> {
     repo::list_reviews(&state.db)
 }
+
+#[tauri::command]
+pub fn save_exercises(state: State<AppState>, drafts: Vec<ExerciseDraft>) -> AppResult<i64> {
+    repo::save_exercises(&state.db, &drafts)
+}
+
+#[tauri::command]
+pub fn list_exercises(state: State<AppState>) -> AppResult<Vec<TrainingExercise>> {
+    repo::list_exercises(&state.db)
+}
+
+#[tauri::command]
+pub fn set_exercise_favorite(state: State<AppState>, id: i64, favorite: bool) -> AppResult<()> {
+    repo::set_exercise_favorite(&state.db, id, favorite)
+}
+
+#[tauri::command]
+pub fn record_attempt(
+    state: State<AppState>,
+    attempt: RecordAttemptInput,
+) -> AppResult<TrainingExercise> {
+    repo::record_attempt(&state.db, &attempt)
+}

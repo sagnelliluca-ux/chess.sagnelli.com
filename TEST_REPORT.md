@@ -250,6 +250,42 @@ Nota de honestidad: las fases se delimitan por número de jugada (heurística de
 no detección semántica de estructura); los puntos débiles son reglas con umbral mínimo
 de muestra, no un modelo entrenado. El rating es Glicko-2 interno de la app, no FIDE.
 
+## Hito 8 — Entrenamiento
+
+| Comando | Resultado |
+|---------|-----------|
+| `npm run typecheck` | ✅ 0 errores |
+| `npm run lint` | ✅ 0/0 |
+| `npm run test` | ✅ 119/119 |
+| `cargo test --lib` | ✅ 23/23 |
+| `cargo check --all-targets` | ✅ 0 warnings |
+| `PW_CHROMIUM_PATH=… npm run e2e` | ✅ 10/10 |
+
+Vitest nuevos (`training.test.ts`, 14):
+- Programador SRS — carta nueva siempre pendiente; "repetir" reinicia reps, deja
+  pendiente al instante y baja la facilidad; "bien" crece el intervalo (1→3→8);
+  "fácil" sube facilidad e intervalo; la facilidad no baja del suelo 1.3.
+- Temas — mate en 1 → `mate`; captura ganadora → `tactic`; desarrollo tranquilo →
+  `positional`; la dificultad sube con el tamaño del error y se recorta a ≤2600.
+- Generación — solo errores humanos entrenables, con dedup por posición+jugada y
+  salto de jugadas sin mejor jugada o sin posición.
+- Selección — cuenta y devuelve solo pendientes; prioriza favoritos y temas
+  débiles; si no hay pendientes ofrece la próxima más cercana.
+
+Cargo nuevo:
+- `exercises_save_dedupe_and_schedule` — guardar deduplica la misma posición,
+  el favorito alterna y `record_attempt` registra el intento y aplica la
+  programación (reps/intervalo/vencimiento).
+
+E2E nuevo (`training.spec.ts`, 1):
+- siembra una partida analizada con un error (mate no visto), genera el ejercicio,
+  aparece la UI con el tema "Mate", revela la solución (mejor jugada + botones de
+  valoración) y al valorarla la cola queda sin pendientes
+
+Nota de honestidad: los ejercicios provienen de errores reales con la PV del motor;
+tema y dificultad son heurísticas declaradas (chess.js/SEE) y la recomendación
+adaptativa es un orden por reglas, no un modelo entrenado.
+
 ## Hitos siguientes
 Pendientes. Cada uno añadirá su sección con comandos y resultados antes de
 marcarse como completado en `STATUS.md`.

@@ -27,7 +27,7 @@ La regla es: una versión P0 completa y estable antes de ampliar a P1/P2.
 | 5 | Partidas: presets de tiempo, autosave, biblioteca, PGN, FEN | ✅ Completado |
 | 6 | Game Review: EP, clasificación, precisión, gráfica, variantes + Análisis en vivo | ✅ Completado |
 | 7 | Perfil y estadísticas: Glicko-2, dashboard, debilidades | ✅ Completado |
-| 8 | Entrenamiento: generación desde errores, resolución, adaptación | ⬜ Pendiente |
+| 8 | Entrenamiento: generación desde errores, resolución, adaptación | ✅ Completado |
 | 9 | Productización: ajustes, iconos, instalador, bundling de Stockfish, offline | ⬜ Pendiente |
 | 10 | Control de calidad: suite completa de pruebas | ⬜ Pendiente |
 | 11 | GitHub y entrega: repo privado, CI/CD, instalador de Windows | 🟡 Parcial (repo) |
