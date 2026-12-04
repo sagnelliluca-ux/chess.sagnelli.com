@@ -51,3 +51,10 @@ Cargo.lock.orig
 
 # TS build info
 *.tsbuildinfo
+
+# RELEASE: binarios de distribución (se generan en CI, no se versionan)
+RELEASE/*.exe
+RELEASE/*.msi
+RELEASE/SHA256SUMS.txt
+RELEASE/portable/
+RELEASE/licenses/
