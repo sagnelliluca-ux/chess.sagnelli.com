@@ -1,0 +1,122 @@
+/*
+ * Design tokens — Chess Sagnelli Design System
+ * Single source of truth for color, radius, shadow and motion.
+ * Colors are stored as space-separated RGB channels so Tailwind's
+ * `rgb(var(--token) / <alpha-value>)` can apply opacity.
+ *
+ * Original palette (not derived from any third-party brand).
+ * Brand hue: deep emerald/teal, chosen to be distinct from chess.com green.
+ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --c-bg: 244 246 245;
+  --c-surface: 255 255 255;
+  --c-surface-2: 248 250 249;
+  --c-surface-3: 238 242 240;
+  --c-overlay: 17 24 28;
+
+  /* Lines & text */
+  --c-border: 223 229 227;
+  --c-border-strong: 203 212 209;
+  --c-fg: 22 30 34;
+  --c-fg-muted: 90 102 106;
+  --c-fg-subtle: 134 146 150;
+
+  /* Brand */
+  --c-brand: 13 148 123;
+  --c-brand-fg: 255 255 255;
+  --c-brand-muted: 214 240 234;
+
+  /* Semantic */
+  --c-success: 22 150 95;
+  --c-warning: 196 140 12;
+  --c-danger: 200 54 54;
+  --c-info: 44 110 190;
+
+  /* Move classification */
+  --c-cls-brilliant: 38 179 196;
+  --c-cls-great: 42 134 200;
+  --c-cls-best: 22 150 95;
+  --c-cls-excellent: 70 160 92;
+  --c-cls-good: 120 150 96;
+  --c-cls-book: 150 128 100;
+  --c-cls-inaccuracy: 196 160 20;
+  --c-cls-mistake: 210 128 30;
+  --c-cls-miss: 200 90 40;
+  --c-cls-blunder: 200 54 54;
+
+  /* Board */
+  --c-board-light: 234 232 221;
+  --c-board-dark: 102 134 112;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius: 7px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  /* Shadows (light) */
+  --shadow-sm: 0 1px 2px rgb(17 24 28 / 0.06);
+  --shadow: 0 2px 8px rgb(17 24 28 / 0.08);
+  --shadow-md: 0 6px 20px rgb(17 24 28 / 0.1);
+  --shadow-lg: 0 16px 40px rgb(17 24 28 / 0.14);
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --c-bg: 17 21 24;
+  --c-surface: 26 31 36;
+  --c-surface-2: 32 38 44;
+  --c-surface-3: 40 48 55;
+  --c-overlay: 8 11 13;
+
+  /* Lines & text */
+  --c-border: 46 54 61;
+  --c-border-strong: 62 72 81;
+  --c-fg: 232 238 240;
+  --c-fg-muted: 160 172 178;
+  --c-fg-subtle: 118 130 137;
+
+  /* Brand */
+  --c-brand: 32 196 162;
+  --c-brand-fg: 10 24 21;
+  --c-brand-muted: 28 58 53;
+
+  /* Semantic */
+  --c-success: 52 190 130;
+  --c-warning: 224 176 54;
+  --c-danger: 230 96 96;
+  --c-info: 92 158 236;
+
+  /* Move classification */
+  --c-cls-brilliant: 52 206 220;
+  --c-cls-great: 90 170 236;
+  --c-cls-best: 52 190 130;
+  --c-cls-excellent: 108 196 132;
+  --c-cls-good: 150 180 120;
+  --c-cls-book: 182 160 126;
+  --c-cls-inaccuracy: 230 196 70;
+  --c-cls-mistake: 234 158 70;
+  --c-cls-miss: 232 128 80;
+  --c-cls-blunder: 230 96 96;
+
+  /* Board */
+  --c-board-light: 214 210 196;
+  --c-board-dark: 88 118 98;
+
+  /* Shadows (dark) */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow: 0 2px 10px rgb(0 0 0 / 0.38);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.45);
+  --shadow-lg: 0 20px 48px rgb(0 0 0 / 0.55);
+}
