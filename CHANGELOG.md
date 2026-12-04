@@ -5,6 +5,26 @@ semántico.
 
 ## [Unreleased]
 
+### Added — Hito 3 (Integración de Stockfish por UCI)
+- Parser UCI puro (`option`/`info`/`bestmove`) con tipos tipados, probado con
+  9 tests unitarios.
+- Proceso de motor asíncrono (tokio): handshake que lee el rango real de
+  `UCI_Elo` anunciado por el build, `isready`/`readyok`, `go`/`stop` con límite
+  de tiempo y periodo de gracia, `quit` y terminación de hijos al cerrar.
+- Localización del binario por rutas controladas y verificación **SHA-256**.
+- Controlador de fuerza propio para ELOs sub-nativos: selección entre
+  candidatos MultiPV reales por softmax sobre pérdida de Expected Points, con
+  tope de pérdida y PRNG con semilla (reproducible).
+- Gestor de dos motores separados: `play` (mono-hilo, reproducible; nativo o
+  controlador propio) y `analysis` (fuerza máxima con presupuesto CPU/RAM).
+- Comandos Tauri `engine_init`/`engine_play`/`engine_analyze`/`engine_stop_play`/
+  `engine_stop_analysis`, con descubrimiento perezoso del motor y streaming de
+  `info` por el evento `analysis://info`.
+- `engineService` del frontend cableado a los comandos reales (transportando los
+  parámetros del controlador) y `gameStore` usando el rango de ELO real.
+- 5 tests de integración Rust contra Stockfish 16 real (se saltan con aviso si
+  no está instalado).
+
 ### Added — Hito 2 (Tablero y reglas)
 - `ChessGame`, envoltura tipada sobre chess.js, como única fuente de verdad de
   las reglas; modelo de reloj con incremento Fischer; geometría del tablero.

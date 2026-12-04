@@ -2,6 +2,9 @@
 //! structured `AppError` on failure. Commands are thin: they validate and
 //! delegate to the repository / engine layers.
 
+mod engine;
+pub use engine::*;
+
 use crate::database::repo;
 use crate::error::{AppError, AppResult};
 use crate::models::*;

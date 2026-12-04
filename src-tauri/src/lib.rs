@@ -7,9 +7,11 @@
 
 pub mod commands;
 pub mod database;
+pub mod engine;
 pub mod error;
 pub mod models;
 pub mod state;
+pub mod uci;
 
 use database::Db;
 use state::AppState;
@@ -44,7 +46,8 @@ pub fn run() {
                 tracing::error!("failed to open database: {e:?}");
                 std::io::Error::new(std::io::ErrorKind::Other, format!("{e:?}"))
             })?;
-            app.manage(AppState::new(db));
+            let resource_dir = app.path().resource_dir().ok();
+            app.manage(AppState::new(db, resource_dir));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -60,7 +63,19 @@ pub fn run() {
             commands::set_favorite,
             commands::rating_history,
             commands::push_rating,
+            commands::engine_init,
+            commands::engine_play,
+            commands::engine_analyze,
+            commands::engine_stop_play,
+            commands::engine_stop_analysis,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Chess Sagnelli");
+        .build(tauri::generate_context!())
+        .expect("error while building Chess Sagnelli")
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { .. } = event {
+                // Best-effort clean shutdown of engine child processes.
+                let state = app.state::<AppState>();
+                tauri::async_runtime::block_on(state.shutdown_engine());
+            }
+        });
 }

@@ -12,6 +12,7 @@ import {
   type ClockState,
 } from '@/domain/chess/clock';
 import { engineService } from '@/services/engineService';
+import { useEngineStore } from '@/features/engine/engineStore';
 import { resolveStrength } from '@/domain/engine/strength';
 import { dataService } from '@/services/dataService';
 import type {
@@ -279,7 +280,14 @@ async function triggerBotMove(
   // Only move when it's the bot's turn.
   if (state.humanColor && game.turn() === colorToPiece(state.humanColor)) return;
   set({ thinking: true });
-  const strength = resolveStrength(state.bot.targetElo, state.bot.style, null, null);
+  const playEngine = useEngineStore.getState().play;
+  const info = playEngine.status === 'ready' ? playEngine.info : null;
+  const strength = resolveStrength(
+    state.bot.targetElo,
+    state.bot.style,
+    info?.uciEloMin ?? null,
+    info?.uciEloMax ?? null,
+  );
   try {
     const res = await engineService.play({
       fen: game.fen(),
@@ -287,6 +295,7 @@ async function triggerBotMove(
       uciElo: strength.uciElo,
       targetElo: state.bot.targetElo,
       style: state.bot.style,
+      controller: strength.controller,
       seed: seed + game.history().length,
     });
     if (get().phase !== 'playing') return;

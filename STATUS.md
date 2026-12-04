@@ -7,7 +7,7 @@ Estado honesto por funcionalidad. Categorías:
 - **Pendiente** — no empezado.
 - **Bloqueado** — no se puede completar en este entorno (se indica la razón).
 
-_Última actualización: Hito 1._
+_Última actualización: Hito 3._
 
 ## Hito 0 — Auditoría del entorno · Implementado y probado
 - SO Ubuntu 24.04 x86_64, 4 CPU, 15 GiB RAM.
@@ -39,7 +39,17 @@ _Última actualización: Hito 1._
 - **Probado E2E (Playwright)**: carga, sincronización slider↔campo, valor exacto sin redondeo, iniciar partida, jugar e4, respuesta del bot. 4/4.
 - Nota: en el navegador el oponente es el motor de reserva; con Stockfish real llega en el Hito 3.
 
-## Hito 3 — Stockfish · Pendiente
+## Hito 3 — Stockfish · Implementado y probado
+- **Parser UCI** (`uci/`): `option` (nombres con espacios, spin/check/combo/button/string, rangos), `info` (depth/seldepth/multipv/score cp/score mate/wdl/nodes/nps/time/pv, ignora `info string`), `bestmove` (con ponder y `(none)`). **Probado**: 9 tests Rust.
+- **Proceso de motor** (`engine/process.rs`): E/S asíncrona UCI con tokio; stdin y el flujo de líneas de stdout se bloquean por separado para poder enviar `stop` durante una búsqueda; `kill_on_drop`; handshake `uci`→`uciok` que **lee el rango real de `UCI_Elo` anunciado** (no hard-coded), `UCI_LimitStrength` y `UCI_ShowWDL`; `isready`/`readyok`; `go`/`stop` con límite de tiempo y periodo de gracia ante bloqueo; `quit`.
+- **Localización del binario** (`engine/locate.rs`): solo rutas controladas (recursos empaquetados → ubicaciones de sistema → PATH); el frontend nunca pasa una ruta arbitraria. **SHA-256** del ejecutable verificado y expuesto en el handshake.
+- **Controlador de fuerza propio** (`engine/strength.rs`): para ELOs por debajo del suelo nativo, selección entre candidatos MultiPV reales mediante softmax sobre pérdida de Expected Points con tope de pérdida y PRNG con semilla (reproducible), colapsando mates a 1/0. **Probado**: 5 tests Rust (mate, posición igualada, presupuesto estricto fuerza la mejor jugada, presupuesto laxo desvía a veces, reproducibilidad por semilla).
+- **Gestor de dos motores** (`engine/manager.rs`): procesos separados `play` y `analysis`. El motor de juego corre **mono-hilo a propósito** (lazy SMP no es reproducible; así `(secuencia de posiciones, semilla)` da las mismas jugadas); el de análisis usa el presupuesto de CPU/RAM. Modo nativo (`UCI_LimitStrength`+`UCI_Elo` acotado al rango anunciado) vs. controlador propio sub-nativo.
+- **Comandos Tauri** (`commands/engine.rs`): `engine_init` (devuelve el `EngineInfo` con el rango de ELO real), `engine_play`, `engine_analyze` (emite `analysis://info` por línea), `engine_stop_play`, `engine_stop_analysis`. Descubrimiento perezoso del motor: la app arranca aunque Stockfish no esté presente (en navegador se usa el motor de reserva). Apagado limpio de los procesos hijos al cerrar.
+- **Frontend**: `engineService` mapea a los comandos reales y transporta los parámetros del controlador; `gameStore` usa el rango de ELO **real anunciado por el motor** para decidir nativo vs. propio.
+- **Probado (integración con Stockfish 16 real en `/usr/games/stockfish`)**: 5 tests Rust — handshake reporta identidad y rango `1320–3190`, SHA-256 de 64 hex; jugada con ELO nativo; jugada con controlador propio sub-nativo con líneas MultiPV; reproducibilidad por semilla con motor en frío; análisis que transmite `info` y devuelve líneas. Los tests se **saltan con aviso** si Stockfish no está instalado, para no bloquear CI.
+- **Corte vertical verificado**: abrir app → tablero → mover → el motor responde → partida guardada (E2E 4/4 con el motor de reserva en navegador; la ruta de Stockfish real está cubierta por los tests de integración Rust).
+
 ## Hito 4 — ELO · Pendiente
 ## Hito 5 — Partidas / PGN / FEN · Pendiente
 ## Hito 6 — Game Review · Pendiente

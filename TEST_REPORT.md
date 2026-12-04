@@ -85,6 +85,49 @@ Navegador: Chromium preinstalado (`/opt/pw-browsers/chromium-1243`).
 `4 passed (2.3s)`. Captura de la partida en curso revisada: tablero, piezas
 propias, lista de jugadas y apertura detectada se renderizan correctamente.
 
+## Hito 3 — Stockfish (integración UCI)
+
+Entorno: Ubuntu 24.04, Rust 1.97.0, Stockfish 16 en `/usr/games/stockfish`.
+Rango nativo confirmado por handshake real: `id name Stockfish 16`,
+`UCI_Elo min 1320 max 3190`, `UCI_LimitStrength`, `UCI_ShowWDL`.
+
+### Rust
+
+| Comando | Resultado |
+|---------|-----------|
+| `cargo check --all-targets` | ✅ 0 errores, 0 warnings |
+| `cargo test` | ✅ 26/26 (21 unitarios + 5 integración) |
+
+Unitarios nuevos:
+- `uci::tests` — 9 (option con rango, check, combo con var, nombre con espacios, info cp+pv, info mate+wdl, ignora `info string`, bestmove con ponder, bestmove `(none)`)
+- `engine::strength::tests` — 5 (mate→1/0, posición igualada→0.5, presupuesto estricto fuerza la mejor jugada en 50 semillas, presupuesto laxo desvía, reproducibilidad por semilla)
+
+Integración con Stockfish real (`tests/engine_integration.rs`, se saltan con
+aviso si el binario no está):
+- handshake reporta identidad y rango de ELO (`1320–3190`), SHA-256 de 64 hex ✓
+- se produce jugada con ELO nativo (`mode == "native"`) ✓
+- se produce jugada con controlador propio sub-nativo, con líneas MultiPV (`mode == "controller"`) ✓
+- reproducibilidad: mismo FEN + semilla + profundidad en motor en frío → misma jugada ✓
+- el análisis transmite líneas `info` (>0) y devuelve PV + mejor jugada ✓
+
+`test result: ok. 21 passed` y `test result: ok. 5 passed` (2.29 s).
+
+### Frontend (tras cablear los comandos reales)
+
+| Comando | Resultado |
+|---------|-----------|
+| `npm run typecheck` | ✅ 0 errores |
+| `npm run lint` | ✅ 0/0 |
+| `npm run test` | ✅ 41/41 |
+| `npm run build` | ✅ build OK (170 módulos) |
+| `PW_CHROMIUM_PATH=… npm run e2e` | ✅ 4/4 (7.4 s) |
+
+`engineService` quedó alineado con los comandos Rust (`engine_init`,
+`engine_play`, `engine_analyze`, `engine_stop_play`, `engine_stop_analysis`) y
+transporta los parámetros del controlador; `gameStore` toma el rango de ELO del
+`EngineInfo` real. La ruta de navegador (motor de reserva) permanece intacta y
+cubierta por los E2E.
+
 ## Hitos siguientes
 Pendientes. Cada uno añadirá su sección con comandos y resultados antes de
 marcarse como completado en `STATUS.md`.
