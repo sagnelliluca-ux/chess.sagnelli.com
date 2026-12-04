@@ -5,6 +5,21 @@ semántico.
 
 ## [Unreleased]
 
+### Added — Hito 11 (GitHub y entrega)
+- Flujo de CI (`.github/workflows/ci.yml`) en `push`/`pull_request` sobre `main`:
+  trabajo **frontend** (typecheck, lint, Vitest, build), **e2e** (Playwright con
+  Chromium, sube el informe si falla) y **rust** (deps de Tauri + Stockfish de
+  apt, `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`). Usa
+  `npm ci` y cancela ejecuciones superadas del mismo ref.
+- Flujo de Release (`.github/workflows/release.yml`) en tags `v*` o manual:
+  matriz windows-latest (NSIS + MSI) y ubuntu-latest (deb + AppImage), que
+  descarga y verifica Stockfish por SHA-256 (`fetch-stockfish.mjs`, con fallback
+  genérico en Windows), construye con `tauri-action` creando una release en
+  borrador y sube los instaladores como artefactos.
+- Ambos workflows validados sintácticamente aquí; las ejecuciones reales corren
+  en GitHub Actions. La construcción/instalación limpia del instalador de
+  Windows sigue siendo paso de CI/usuario (`docs/TESTING.md`).
+
 ### Changed — Hito 10 (Control de calidad)
 - Suite completa verde de extremo a extremo: 124 Vitest, 28 cargo (23 lib + 5 de
   integración con Stockfish real), 12 Playwright E2E.

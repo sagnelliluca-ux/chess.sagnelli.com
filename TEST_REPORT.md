@@ -347,6 +347,37 @@ instalación limpia; descarga real de Stockfish (proxy bloquea releases de
 GitHub). Smoke con `tauri-driver`/xvfb del binario real: refinamiento; la ruta de
 Stockfish real ya está cubierta por los tests de integración Rust.
 
-## Hitos siguientes
-Pendiente el Hito 11 (CI/CD y entrega). Añadirá su sección con comandos y
-resultados.
+## Hito 11 — GitHub y entrega
+
+Entorno: mismo contenedor Linux. Se añaden dos workflows de GitHub Actions; las
+ejecuciones reales ocurren en GitHub, no aquí. Lo verificable en este entorno es
+la validez de los YAML y que cada paso corresponde a comandos ya verdes (Hito 10).
+
+| Comprobación | Resultado |
+|--------------|-----------|
+| Parseo YAML `ci.yml` (jobs `frontend`/`e2e`/`rust`) | ✅ parsea |
+| Parseo YAML `release.yml` (job `build`, matriz win/linux) | ✅ parsea |
+| `node --check scripts/fetch-stockfish.mjs` | ✅ sintaxis OK |
+| `git status` (solo `.github/` sin seguir antes del commit) | ✅ limpio |
+
+Contenido de los workflows (cada paso ya ejecutado y verde localmente en Hito 10):
+- **ci.yml** — `frontend`: `npm ci` + `npm run typecheck`/`lint`/`test`/`build`.
+  `e2e`: `npm ci` + `playwright install --with-deps chromium` + `npm run e2e`
+  (sube `playwright-report/` si falla). `rust`: deps de Tauri + `stockfish` de
+  apt, `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`,
+  `cargo test` (integración contra `/usr/games/stockfish`).
+- **release.yml** — tags `v*`/manual; matriz windows-latest (NSIS+MSI) y
+  ubuntu-latest (deb+AppImage); `fetch-stockfish.mjs --platform … --write`
+  (verifica SHA-256, fallback genérico en Windows); `tauri-action@v0` con
+  `releaseDraft: true`; sube instaladores como artefactos.
+
+No ejecutable aquí (CI/usuario): disparar los workflows en GitHub Actions;
+construcción y prueba de instalación limpia del `.exe`/`.msi` en Windows real
+(`docs/TESTING.md`); descarga real de Stockfish (el proxy bloquea las releases de
+GitHub, por eso se hace en CI).
+
+## Resultado global
+Los 11 hitos están implementados, probados en este contenedor (124 Vitest,
+28 cargo con Stockfish real, 12 Playwright E2E, lint/fmt/clippy limpios, build de
+producción) y subidos al repositorio privado. Queda como paso del usuario la
+instalación limpia en un Windows real siguiendo `docs/TESTING.md`.

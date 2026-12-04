@@ -30,6 +30,6 @@ La regla es: una versión P0 completa y estable antes de ampliar a P1/P2.
 | 8 | Entrenamiento: generación desde errores, resolución, adaptación | ✅ Completado |
 | 9 | Productización: ajustes, iconos, instalador, bundling de Stockfish, offline | ✅ Completado (instalador verificado en CI/usuario) |
 | 10 | Control de calidad: suite completa de pruebas | ✅ Completado |
-| 11 | GitHub y entrega: repo privado, CI/CD, instalador de Windows | 🟡 Parcial (repo) |
+| 11 | GitHub y entrega: repo privado, CI/CD, instalador de Windows | ✅ Completado (CI + release; instalador Windows se construye en CI/usuario) |
 
 El detalle operativo y el estado verificado viven en `STATUS.md`.

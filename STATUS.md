@@ -7,7 +7,7 @@ Estado honesto por funcionalidad. Categorías:
 - **Pendiente** — no empezado.
 - **Bloqueado** — no se puede completar en este entorno (se indica la razón).
 
-_Última actualización: Hito 10._
+_Última actualización: Hito 11._
 
 ## Hito 0 — Auditoría del entorno · Implementado y probado
 - SO Ubuntu 24.04 x86_64, 4 CPU, 15 GiB RAM.
@@ -116,9 +116,15 @@ _Última actualización: Hito 10._
 - **Build de producción** del frontend correcto y **dividido en chunks** (react / charts / chess / app) para eliminar el aviso de tamaño; el mayor queda por debajo de 500 kB.
 - La estrategia por capas y los comandos están en `docs/TESTING.md`; la evidencia ejecutada, por hito, en `TEST_REPORT.md`.
 - **No ejecutable aquí** (se delega a CI/usuario): construcción del instalador Windows y recorrido de instalación limpia; descarga real de Stockfish (proxy bloquea las releases de GitHub). El humo con `tauri-driver`/xvfb del binario real en Linux queda como refinamiento (los tests de integración Rust ya cubren la ruta de Stockfish real).
-## Hito 11 — GitHub y entrega · Parcial
-- Repositorio privado `sagnelliluca-ux/chess.sagnelli.com`: ver sección de entrega.
-- CI/CD e instalador de Windows: pendientes.
+## Hito 11 — GitHub y entrega · Implementado (instalador de Windows: se construye en CI, no verificado en Windows real)
+- **Repositorio privado** `sagnelliluca-ux/chess.sagnelli.com` con `origin` configurado; los 11 hitos están subidos por commits (uno por hito, con la autoría de la sesión en el pie del mensaje).
+- **CI** (`.github/workflows/ci.yml`, en `push`/`pull_request` sobre `main`, con cancelación de ejecuciones superadas):
+  - **frontend** (ubuntu): `npm ci` + `typecheck` + `lint` + `test` (Vitest) + `build`.
+  - **e2e** (ubuntu): `npm ci` + `playwright install --with-deps chromium` + `npm run e2e`, subiendo el `playwright-report/` como artefacto si falla.
+  - **rust** (ubuntu): dependencias de sistema de Tauri + **`stockfish`** de apt, `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings` y `cargo test` (la integración usa `/usr/games/stockfish`).
+- **Release** (`.github/workflows/release.yml`, en tags `v*` o `workflow_dispatch`): matriz **windows-latest** (NSIS + MSI) y **ubuntu-latest** (deb + AppImage); en cada plataforma ejecuta `node scripts/fetch-stockfish.mjs --platform … --write` (descarga + **verificación SHA-256** contra `stockfish.lock.json`; Windows añade el fallback genérico x86-64), construye con **`tauri-apps/tauri-action@v0`** creando una **release en borrador privada**, y sube los instaladores como artefactos del workflow.
+- **Validación aquí**: ambos YAML parsean correctamente (jobs `frontend`/`e2e`/`rust` y `build`); el contenido de cada paso corresponde a comandos ya ejecutados y verdes en este contenedor (Hito 10). Las **ejecuciones reales de CI/Release corren en GitHub Actions**, no en este entorno.
+- **Bloqueado / pendiente del usuario**: la **construcción y prueba de instalación limpia del `.exe`/`.msi` en un Windows real** sigue siendo responsabilidad del usuario (o de la ejecución en `windows-latest`), según `docs/TESTING.md`. La **descarga real de Stockfish** ocurre en CI porque el proxy de este contenedor bloquea las releases de GitHub.
 
 ## Bloqueos conocidos
 - **Instalador de Windows / prueba de instalación limpia**: este contenedor es Linux; el `.exe`/`.msi` se construye en CI (`windows-latest`). La verificación de instalación limpia en un Windows sin herramientas de desarrollo (§59, §75 pasos 1–2 y 26–30) debe realizarla el usuario siguiendo `docs/TESTING.md`. Hasta entonces el instalador se declara *implementado, no verificado en Windows real*.
